@@ -57,7 +57,7 @@ AoG mappings for colors, legends, and facets.
 
 ```julia
 using Pkg
-Pkg.add("AsteroG.jl")
+Pkg.add("AsteroG")
 ```
 
 ## Quick start: Palmer penguins

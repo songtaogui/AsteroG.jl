@@ -20,7 +20,7 @@ The manual uses DocumenterVitepress. From the AsteroG package folder:
 
 ```sh
 julia --project=docs -e 'using Pkg; Pkg.resolve(); Pkg.instantiate()'
-ASTEROG_DOCS_MARKDOWN_ONLY=true julia --project=docs docs/make.jl
+JULIA_LOAD_PATH='@:@stdlib' ASTEROG_DOCS_MARKDOWN_ONLY=true julia --startup-file=no --project=docs docs/make.jl
 npm --prefix docs ci
 npm --prefix docs run docs:build
 npm --prefix docs run docs:preview
