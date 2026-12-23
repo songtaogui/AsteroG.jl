@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:svg="http://www.w3.org/2000/svg" viewBox="0 0 116 116">
+  <!-- Generator: Adobe Illustrator 29.6.1, SVG Export Plug-In . SVG Version: 2.1.1 Build 9)  -->
+  <defs>
+    <style>
+      .st0 {
+        fill: #9558b2;
+      }
+
+      .st1 {
+        fill: #389826;
+      }
+
+      .st2 {
+        opacity: .77;
+      }
+
+      .st3 {
+        fill: #cb3c33;
+      }
+
+      .st4 {
+        fill: #ccc;
+      }
+
+      .st5 {
+        fill: #fc6;
+        stroke: #930;
+        stroke-miterlimit: 10;
+        stroke-width: 2px;
+      }
+
+      .st6 {
+        fill: #36c;
+      }
+
+      .st7 {
+        fill: none;
+        stroke: #333;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 3px;
+      }
+    </style>
+  </defs>
+  <g id="svg1" sodipodi:docname="logo.svg">
+    <sodipodi:namedview id="namedview1" bordercolor="#000000" borderopacity="0.25" inkscape:current-layer="layer1" inkscape:cx="81.280149" inkscape:cy="127.83868" inkscape:deskcolor="#d1d1d1" inkscape:document-units="pt" inkscape:pagecheckerboard="0" inkscape:pageopacity="0.0" inkscape:showpageshadow="2" inkscape:window-height="1051" inkscape:window-maximized="0" inkscape:window-width="1728" inkscape:window-x="0" inkscape:window-y="38" inkscape:zoom="2.5344442" pagecolor="#ffffff">
+      <inkscape:page id="page3" x="0" y="0" width="40.922222" height="40.922222" bleed="0" margin="2.8222222"/>
+    </sodipodi:namedview>
+    <g class="st2">
+      <path class="st4" d="M47.21,78.06h21.58c2.39,0,4.32,1.91,4.32,4.28v21.39c0,2.37-1.93,4.28-4.32,4.28h-21.58c-2.39,0-4.32-1.91-4.32-4.28v-21.39c0-2.37,1.93-4.28,4.32-4.28ZM12.32,78.06h21.58c2.39,0,4.32,1.91,4.32,4.28v21.39c0,2.37-1.93,4.28-4.32,4.28H12.32c-2.39,0-4.32.03-4.32-.03v-25.63c0-2.37,1.93-4.28,4.32-4.28h0ZM82.09,43.03h21.58c2.39,0,4.32,1.91,4.32,4.28v21.39c0,2.37-1.93,4.28-4.32,4.28h-21.58c-2.39,0-4.32-1.91-4.32-4.28v-21.39c0-2.37,1.93-4.28,4.32-4.28ZM47.21,43.03h21.58c2.39,0,4.32,1.91,4.32,4.28v21.39c0,2.37-1.93,4.28-4.32,4.28h-21.58c-2.39,0-4.32-1.91-4.32-4.28v-21.39c0-2.37,1.93-4.28,4.32-4.28h0ZM12.32,43.03h21.58c2.39,0,4.32,1.91,4.32,4.28v21.39c0,2.37-1.93,4.28-4.32,4.28H12.32c-2.39,0-4.32-1.91-4.32-4.28v-21.39c0-2.37,1.93-4.28,4.32-4.28ZM82.09,8h21.58c2.39,0,4.32.03,4.32.03v25.63c0,2.37-1.93,4.28-4.32,4.28h-21.58c-2.39,0-4.32-1.91-4.32-4.28V12.28c0-2.37,1.93-4.28,4.32-4.28ZM47.21,8h21.58c2.39,0,4.32,1.91,4.32,4.28v21.39c0,2.37-1.93,4.28-4.32,4.28h-21.58c-2.39,0-4.32-1.91-4.32-4.28V12.28c0-2.37,1.93-4.28,4.32-4.28h0ZM12.32,8h21.58c2.39,0,4.32,1.91,4.32,4.28v21.39c0,2.37-1.93,4.28-4.32,4.28H12.32c-2.39,0-4.32-1.91-4.32-4.28V8.09c0-.12,1.93-.09,4.32-.09h0Z"/>
+    </g>
+    <g>
+      <path class="st7" d="M22.56,91.88l15.2-30.56,34.13-7.88,15.11-26.88"/>
+      <circle class="st0" cx="22.56" cy="91.88" r="9.61"/>
+      <circle class="st1" cx="37.76" cy="61.32" r="9.61"/>
+      <circle class="st3" cx="71.89" cy="53.44" r="9.61"/>
+      <circle class="st6" cx="89.13" cy="24.54" r="9.61"/>
+      <path class="st5" d="M85.82,63.52l5.6,15.59,15.59,5.6-15.59,5.6-5.6,15.59-5.6-15.59-15.59-5.6,15.59-5.6,5.6-15.59Z"/>
+    </g>
+  </g>
+</svg>
