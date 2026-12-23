@@ -1,0 +1,4 @@
+group1,group2,pvalue,rejected,label
+Adelie,Gentoo,5.819789095085071e-13,true,***
+Adelie,Chinstrap,0.9164309800877877,false,ns
+Gentoo,Chinstrap,5.819789095085071e-13,true,***

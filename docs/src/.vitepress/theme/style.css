@@ -1,0 +1,22 @@
+:root {
+  --vp-c-brand-1: #087f8c;
+  --vp-c-brand-2: #119da4;
+  --vp-c-brand-3: #087f8c;
+  --vp-home-hero-name-color: #087f8c;
+}
+
+.dark {
+  --vp-c-brand-1: #51d6c5;
+  --vp-c-brand-2: #81e4d6;
+  --vp-c-brand-3: #168e93;
+  --vp-home-hero-name-color: #51d6c5;
+}
+
+.vp-doc img {
+  max-width: 100%;
+}
+
+.vp-doc img[src$=".svg"] {
+  background: #fff;
+  border-radius: 8px;
+}

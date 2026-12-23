@@ -1,0 +1,12 @@
+{
+  "name": "asterog-docs",
+  "private": true,
+  "scripts": {
+    "docs:dev": "vitepress dev build/.documenter",
+    "docs:build": "vitepress build build/.documenter",
+    "docs:preview": "vitepress preview build/.documenter"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  }
+}
