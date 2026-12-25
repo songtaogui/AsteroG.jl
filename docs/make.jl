@@ -4,7 +4,9 @@ using AsteroG
 using CairoMakie
 using DataFrames
 using Statistics
-using SwarmMakie
+
+CairoMakie.activate!()
+set_theme!(theme_asterog())
 
 get!(ENV, "DATADEPS_ALWAYS_ACCEPT", "true")
 
@@ -22,46 +24,7 @@ makedocs(
     remotes=nothing,
     build=get(ENV, "ASTEROG_DOCS_BUILD", joinpath(@__DIR__, "build")),
     format=documentation_format,
-    pages=[
-        "Home" => "index.md",
-        "Start here" => [
-            "Quick start: Palmer penguins" => "man/getstarted.md",
-            "Why AsteroG?" => "man/motivation.md",
-            "Features and gallery" => "man/gallery.md",
-        ],
-        "Statistical foundations" => [
-            "Statistical semantics" => "man/statistics.md",
-            "Missing observations" => "man/missing.md",
-        ],
-        "Recipe catalog" => [
-            "Samples and annotations" => "man/samples.md",
-            "Boxplots" => "recipes/sboxplot.md",
-            "Violins" => "recipes/sviolin.md",
-            "Beeswarms" => "recipes/sbeeswarm.md",
-            "Bars and swarms" => "recipes/sbarswarm.md",
-            "Mean bars" => "recipes/sbarplot.md",
-            "Mean intervals" => "recipes/serrorbar.md",
-            "Rainclouds" => "recipes/srainclouds.md",
-            "Statistical heatmaps" => "recipes/sheatmap.md",
-            "Component proportions" => "recipes/sproportion.md",
-            "Contingency flows" => "recipes/ssankey.md",
-            "Statistical bubbles" => "recipes/sbubble.md",
-            "Bubbles with AoG" => "man/bubbles.md",
-            "Rank shift" => "man/rankshift.md",
-            "Drawing components" => "man/components.md",
-        ],
-        "Composition and appearance" => [
-            "AlgebraOfGraphics workflows" => "man/aog.md",
-            "Themes and appearance" => "man/themes.md",
-        ],
-        "Build your own recipes" => [
-            "Extension architecture" => "dev/architecture.md",
-            "A sample recipe with AoG" => "dev/sample_recipe.md",
-            "Statistical recipes: SBubble" => "dev/statistical_recipe.md",
-            "Composite templates: rank shift" => "dev/composite_recipe.md",
-        ],
-        "API" => "lib/public.md",
-    ],
+    pages=include("pages.jl"),
     checkdocs=:exports,
     warnonly=false,
 )

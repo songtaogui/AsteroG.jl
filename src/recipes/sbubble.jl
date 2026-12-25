@@ -11,11 +11,12 @@ Missing counts are not zero. Count recipes do not automatically delete missing o
 
 # Statistical Keywords
 - `test::Symbol`: Defaults to `:asr_bonferroni` for cell tests or `:chisq_bonferroni` when `cld=true`. Supported choices are listed below.
-- `alpha=0.05`: Significance threshold in `(0, 1)`, independent of `opacity`. Internally `nothing` inherits a supplied result's threshold.
+- `siglevel=0.05`: Significance threshold in `(0, 1)`, independent of `alpha`. Internally `nothing` inherits a supplied result's threshold.
 - `cld=false`: `false` tests individual cells; `true` compares row proportions separately within each column/component and produces compact letters. These are different inferential questions, not interchangeable label formats.
-- `result=nothing`: Reuse a `CellResult` or `CellCLDResult`. Explicit `test`, `alpha`, and `cld` cannot accompany a result. Keys and observed counts must match; reordered keys are aligned.
+- `result=nothing`: Reuse a `CellResult` or `CellCLDResult`. Explicit inference controls are ignored with a warning when a result is supplied. Keys and observed counts must match; reordered keys are aligned.
 - `marks=automatic`: Infer cell labels or CLDs from the result (`:cell` and `:cld` respectively). Incompatible mark types are rejected. SBubble instead chooses text with `text_by`.
 - `show_ns=false`: Hide nonrejected cell labels unless enabled; does not alter inference.
+- `show_n=true`, `n_position=(0.02,0.98)`, `n_size=13`: Display the raw count total, not the number of long-form rows. SProportion instead displays totals beside each bar.
 - `label_format=:stars`: Cell labels use `:stars` or `:pvalue`; component CLDs use letters. SBubble uses `text_by` instead.
 
 # Supported Methods
@@ -26,8 +27,8 @@ For `cld=true`, use `:chisq` or `:fisher`, optionally with `_bonferroni`, `_bh`,
 # Annotation and Appearance Keywords
 - `mark_color=:auto`: Choose black/white contrast against actual cell fills. `:inverse` requests RGB inversion; any explicit Makie color fixes the text color.
 - `mark_background=:white`: Backdrop used when compositing translucent colors; match the axis background.
-- `mark_size=14`: Annotation text size.
-- `opacity=1.0`: Body transparency, separate from the significance threshold.
+- `mark_size=16`: Annotation text size.
+- `alpha=1.0`: Body transparency, separate from the significance threshold.
 - `visible=true`: Body and annotation visibility.
 
 # Body Keywords
@@ -151,7 +152,7 @@ function Makie.plot!(plot::SBubble)
     Makie.map!(_bubble_labels, plot, [:cell_context, :text_by, :show_ns], :bubble_labels)
     Makie.map!(anchors -> anchors.positions, plot, [:cell_anchors], :bubble_positions)
     options = body_options(plot, Makie.Scatter; exclude=(MANAGED_SAMPLE_ATTRIBUTES..., :color, :markersize, :marker))
-    body = Makie.scatter!(plot, plot.bubble_positions; options..., alpha=plot.opacity, color=plot.bubble_colors,
+    body = Makie.scatter!(plot, plot.bubble_positions; options..., alpha=plot.alpha, color=plot.bubble_colors,
         markersize=plot.bubble_sizes, marker=plot.bubble_markers)
     Makie.add_computation!(body.attributes, Val(:computed_color))
     Makie.map!(plot, [body.computed_color, plot.bubble_sizes, plot.mark_background, plot.cell_anchors], :cell_fill_colors) do colors, sizes, background, anchors
@@ -178,13 +179,16 @@ Makie's figure/axis/plot result; its bang variant accepts an existing axis.
 """
 Makie.@recipe BubbleGlyphs (horizontal, vertical) begin
     sample_body_attributes(Makie.Scatter)...
-    opacity = 1.0
+    alpha = 1.0
     visible = true
     text = ""
     mark_color = :auto
     mark_background = :white
-    mark_size = 14
+    mark_size = 16
     results = nothing
+    show_n = true
+    n_position = (0.02, 0.98)
+    n_size = 13
 end
 
 Makie.convert_arguments(::Type{<:BubbleGlyphs}, horizontal::AbstractVector, vertical::AbstractVector) = (horizontal, vertical)
@@ -200,6 +204,11 @@ function Makie.plot!(plot::BubbleGlyphs)
     end
     Makie.text!(plot, plot.horizontal, plot.vertical; text=plot.text, color=plot.text_colors,
         fontsize=plot.mark_size, align=(:center, :center), visible=plot.visible)
+    Makie.map!(plot, [:results, :show_n], :count_label) do results, enabled
+        !enabled || results === nothing || isempty(results) ? "" : "N = $(sum(first(results).observed)) counts"
+    end
+    _panel_text!(plot, plot.n_position; text=plot.count_label, space=:relative,
+        align=(:left,:top), fontsize=plot.n_size, color=:black, visible=plot.visible)
     return plot
 end
 

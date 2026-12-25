@@ -3,9 +3,9 @@ function _contrast_color(fill, mode, background)
     mode in (:auto, :inverse) || return Makie.to_color(mode)
     foreground = Makie.to_color(fill)
     backdrop = Makie.to_color(background)
-    opacity = Makie.Colors.alpha(foreground)
+    alpha = Makie.Colors.alpha(foreground)
     channels = map((Makie.Colors.red, Makie.Colors.green, Makie.Colors.blue)) do channel
-        opacity * channel(foreground) + (1 - opacity) * channel(backdrop)
+        alpha * channel(foreground) + (1 - alpha) * channel(backdrop)
     end
     mode == :inverse && return Makie.RGBAf((1 .- channels)..., 1)
     linear(channel) = channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055)^2.4
@@ -24,7 +24,7 @@ function _cell_text_colors(fills, mode, background, count)
 end
 
 function _polygon_cellcolors!(plot, source)
-    Makie.map!(plot, [source, :colormap, :colorrange, :opacity], :cell_fill_colors) do values, colormap, colorrange, alpha
+    Makie.map!(plot, [source, :colormap, :colorrange, :alpha], :cell_fill_colors) do values, colormap, colorrange, alpha
         colors = if values isa AbstractArray{<:Real}
             limits = colorrange === Makie.automatic ? extrema(values) : colorrange
             lower, upper = Float64.(limits)

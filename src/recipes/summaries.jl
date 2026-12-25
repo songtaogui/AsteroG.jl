@@ -8,40 +8,39 @@ Draw mean points and descriptive SD/SEM intervals with statistical annotations.
 - `values::AbstractVector`: Raw observations aligned with `groups`. Retained values must be finite real numbers. At least two groups and two observations per compared group are required.
 
 # Statistical Keywords
-- `test::Symbol=:tamhane`: Independent-sample post-hoc method. See **Supported Methods** below.
-- `alpha=0.05`: Significance threshold in `(0, 1)`, not visual transparency. Internally `nothing` means use the default or the supplied result's threshold.
-- `result=nothing`: Reuse a keyed `PairwiseResult` for undodged input instead of computing inference. Do not also specify `test` or `alpha`. Keys and counts are checked, not observation identity; provenance remains the caller's responsibility.
-- `dropmissing::Bool=true`: Remove rows containing missing groups, values, dodge keys, or supported per-observation style values, using one common mask before testing and drawing. Warn when deleting rows and narrow union element types. `false` rejects missing observations. NaN/Inf are errors in either mode.
-- `compare=:groups`: Compare `:groups` or `:dodge`. The latter requires dodge keys.
-- `within=automatic`: With dodge, condition on the other role; each level defines a separate multiple-comparison family. Explicit roles must agree with the comparison. Facets also define separate families; there is no figure-wide correction.
-- `marks=:bracket`: `:bracket` for pairwise comparisons or `:cld` for compact letters. Shared letters indicate nonrejection, not equivalence.
-- `show_ns=true`: Include nonrejected pairwise comparisons in bracket labels.
-- `label_format=:stars`: Bracket labels use `:stars` or `:pvalue`. Decisions follow the selected test/alpha; stars use conventional p-value thresholds.
-
-# Supported Methods
-- `:tamhane` (default): Tamhane's T2, allowing unequal variances.
-- `:tukey`: Tukey's HSD for an equal-variance parametric comparison.
-- `:dunn_bonferroni`: Rank-based Dunn comparisons with Bonferroni adjustment.
-- `:dunn_sidak`: Rank-based Dunn comparisons with Sidak adjustment.
-- `:nemenyi`: Rank-based Nemenyi comparisons.
-
-Methods describe independent samples, not paired or repeated measurements. No automatic normality test or automatic method selection is performed.
+- `test=:auto`: Two independent numerical groups use Welch t-test; more groups use Welch ANOVA. Explicit methods include `:student_t`, `:welch_t`, `:paired_t`, `:mann_whitney`, `:wilcoxon_signed_rank`, `:anova`, `:welch_anova`, `:kruskal_wallis`, `:jonckheere_terpstra`, and `:none`. See `compute_stats` for input requirements.
+- `posthoc=nothing`: Optional follow-up method: `:tukey` for ANOVA, `:tamhane` for Welch ANOVA, or `:dunn_bonferroni`, `:dunn_sidak`, `:nemenyi` for Kruskal-Wallis. No follow-up is implicitly triggered by significance.
+- `comparisons`: Explicit key pairs or `:pairwise`, `:adjacent` (next minus previous), `:reference` (other minus reference). Multiple groups with a two-sample test require a comparison family.
+- `order`, `reference`: Group order and reference key. Trends require explicit order or ordered categorical groups.
+- `adjust=:auto`: Holm for multiple elementary comparisons; post-hoc methods retain their built-in correction. Also accepts `:none`, `:bonferroni`, `:bh` for elementary comparisons.
+- `siglevel=0.05`, `conflevel=0.95`: Decision threshold and individual confidence level. `alpha` is native graphical transparency.
+- `alternative=:two_sided`, `null=0`: Direction (`:greater` or `:less` when supported) and null difference.
+- `paired=false`, `id=nothing`: Pair by explicit unique subject IDs, never row order. Incomplete pairs are reported per comparison.
+- `test_options=(;)`: Backend-specific named options; unsupported options fail.
+- `result=nothing`: Reuse an `AnalysisResult` or compatible conditional result. Faceted AoG layers accept an `AnalysisCollection` keyed by panel identity; one result is never broadcast across facets. Keys and counts are checked; sample-result data provenance remains the caller's responsibility. AoG inference uses sorted comparison keys unless `order` is supplied, preserving ordered categorical levels; graphical color grouping does not select comparison direction.
+- `dropmissing=true`: Remove missing required inputs and aligned per-observation attributes using one common mask. `false` rejects missing observations. NaN and Inf always fail.
+- `compare=:groups`, `within=automatic`: With dodge, compare groups within each dodge level, or `compare=:dodge` within each group. Each family is corrected independently.
+- `marks=:auto`: Comparisons use brackets, an overall hypothesis uses an overall annotation, and no test gives no marks. Explicit choices are `:bracket`, `:overall`, `:cld`, `:none`. CLD requires a complete supported post-hoc family.
+- `show_ns=true`, `label_format=:stars`: Filter display only; `:pvalue` shows numeric bracket labels. Shared CLD letters mean nonrejection, not equivalence.
 
 # Layout and Annotation Keywords
+- `report=:compact`: Overall report density; `:detailed` includes available effects and interval semantics, `:none` hides the overall report. Brackets and CLD are controlled separately by `marks`.
+- `show_n=true`, `n_position=(0.02,0.98)`, `n_size=13`: Retained counts in relative axis coordinates. Paired results distinguish group `n_obs` from comparison-specific `n_pairs`; adjustments are reported per family.
 - `orientation=:vertical`: Use `:horizontal` to swap category and response axes.
 - `dodge=automatic`: Optional one subgroup key per observation. `n_dodge=automatic` infers the number of dodge slots.
-- `width=0.8`, `gap=0.2`, `dodge_gap=0.03`: Category/body width and gaps; shared positions align the body and marks.
-- `mark_color=:black`, `mark_size=14`, `mark_linewidth=1.5`: Annotation color, text size, and bracket line width.
+- `width=0.6`, `gap=0.2`, `dodge_gap=0.03`: Category/body width and gaps; shared positions align the body and marks.
+- `mark_color=:black`, `mark_size=16`, `mark_linewidth=1.5`: Annotation color, text size, and bracket line width.
 - `mark_gap=0.08`: Positive annotation spacing relative to the response extent.
 - `bracket=(;)`: Native `Makie.bracket` options, for example `(style=:curly, width=12)`. Text and space are managed by AsteroG.
 - `mark_autolimits=true`, `mark_padding=8`: Reserve space for annotation glyphs, with extra pixel clearance. Explicit axis limits take precedence.
 - `visible=true`: Show/hide body and marks together.
 
-For transparency use an alpha-bearing color such as `color=(:steelblue, 0.5)`; statistical `alpha` is never forwarded as body opacity.
+Use native `alpha` or an alpha-bearing color for transparency; `siglevel` controls inference.
 
 # Body Keywords
 - `color=:steelblue`: Point and interval color; aligned observation colors must be constant within each summarized group.
 - `error=:sem`: Standard error of the mean; `:sd` selects sample standard deviation. Neither is a confidence interval.
+- `whiskerwidth=10`: Error-bar end-cap width in pixels; use `0` to hide caps.
 - `markersize=8`: Mean-point diameter. Aligned observation sizes must be constant within each summarized group.
 - `linewidth=1.5`: Interval line width.
 Bodies use `Makie.errorbars` and `Makie.scatter`; arbitrary native attributes are not automatically forwarded. Tests receive raw observations, not computed means.
@@ -68,6 +67,7 @@ Makie.@recipe SErrorBar (groups, values) begin
     error = :sem
     markersize = 8
     linewidth = 1.5
+    whiskerwidth = 10
 end
 
 function prepare_summary!(plot; include_samples=true)
@@ -110,40 +110,39 @@ Draw group means as bars with descriptive SD or SEM intervals.
 - `values::AbstractVector`: Raw observations aligned with `groups`. Retained values must be finite real numbers. At least two groups and two observations per compared group are required.
 
 # Statistical Keywords
-- `test::Symbol=:tamhane`: Independent-sample post-hoc method. See **Supported Methods** below.
-- `alpha=0.05`: Significance threshold in `(0, 1)`, not visual transparency. Internally `nothing` means use the default or the supplied result's threshold.
-- `result=nothing`: Reuse a keyed `PairwiseResult` for undodged input instead of computing inference. Do not also specify `test` or `alpha`. Keys and counts are checked, not observation identity; provenance remains the caller's responsibility.
-- `dropmissing::Bool=true`: Remove rows containing missing groups, values, dodge keys, or supported per-observation style values, using one common mask before testing and drawing. Warn when deleting rows and narrow union element types. `false` rejects missing observations. NaN/Inf are errors in either mode.
-- `compare=:groups`: Compare `:groups` or `:dodge`. The latter requires dodge keys.
-- `within=automatic`: With dodge, condition on the other role; each level defines a separate multiple-comparison family. Explicit roles must agree with the comparison. Facets also define separate families; there is no figure-wide correction.
-- `marks=:bracket`: `:bracket` for pairwise comparisons or `:cld` for compact letters. Shared letters indicate nonrejection, not equivalence.
-- `show_ns=true`: Include nonrejected pairwise comparisons in bracket labels.
-- `label_format=:stars`: Bracket labels use `:stars` or `:pvalue`. Decisions follow the selected test/alpha; stars use conventional p-value thresholds.
-
-# Supported Methods
-- `:tamhane` (default): Tamhane's T2, allowing unequal variances.
-- `:tukey`: Tukey's HSD for an equal-variance parametric comparison.
-- `:dunn_bonferroni`: Rank-based Dunn comparisons with Bonferroni adjustment.
-- `:dunn_sidak`: Rank-based Dunn comparisons with Sidak adjustment.
-- `:nemenyi`: Rank-based Nemenyi comparisons.
-
-Methods describe independent samples, not paired or repeated measurements. No automatic normality test or automatic method selection is performed.
+- `test=:auto`: Two independent numerical groups use Welch t-test; more groups use Welch ANOVA. Explicit methods include `:student_t`, `:welch_t`, `:paired_t`, `:mann_whitney`, `:wilcoxon_signed_rank`, `:anova`, `:welch_anova`, `:kruskal_wallis`, `:jonckheere_terpstra`, and `:none`. See `compute_stats` for input requirements.
+- `posthoc=nothing`: Optional follow-up method: `:tukey` for ANOVA, `:tamhane` for Welch ANOVA, or `:dunn_bonferroni`, `:dunn_sidak`, `:nemenyi` for Kruskal-Wallis. No follow-up is implicitly triggered by significance.
+- `comparisons`: Explicit key pairs or `:pairwise`, `:adjacent` (next minus previous), `:reference` (other minus reference). Multiple groups with a two-sample test require a comparison family.
+- `order`, `reference`: Group order and reference key. Trends require explicit order or ordered categorical groups.
+- `adjust=:auto`: Holm for multiple elementary comparisons; post-hoc methods retain their built-in correction. Also accepts `:none`, `:bonferroni`, `:bh` for elementary comparisons.
+- `siglevel=0.05`, `conflevel=0.95`: Decision threshold and individual confidence level. `alpha` is native graphical transparency.
+- `alternative=:two_sided`, `null=0`: Direction (`:greater` or `:less` when supported) and null difference.
+- `paired=false`, `id=nothing`: Pair by explicit unique subject IDs, never row order. Incomplete pairs are reported per comparison.
+- `test_options=(;)`: Backend-specific named options; unsupported options fail.
+- `result=nothing`: Reuse an `AnalysisResult` or compatible conditional result. Faceted AoG layers accept an `AnalysisCollection` keyed by panel identity; one result is never broadcast across facets. Keys and counts are checked; sample-result data provenance remains the caller's responsibility. AoG inference uses sorted comparison keys unless `order` is supplied, preserving ordered categorical levels; graphical color grouping does not select comparison direction.
+- `dropmissing=true`: Remove missing required inputs and aligned per-observation attributes using one common mask. `false` rejects missing observations. NaN and Inf always fail.
+- `compare=:groups`, `within=automatic`: With dodge, compare groups within each dodge level, or `compare=:dodge` within each group. Each family is corrected independently.
+- `marks=:auto`: Comparisons use brackets, an overall hypothesis uses an overall annotation, and no test gives no marks. Explicit choices are `:bracket`, `:overall`, `:cld`, `:none`. CLD requires a complete supported post-hoc family.
+- `show_ns=true`, `label_format=:stars`: Filter display only; `:pvalue` shows numeric bracket labels. Shared CLD letters mean nonrejection, not equivalence.
 
 # Layout and Annotation Keywords
+- `report=:compact`: Overall report density; `:detailed` includes available effects and interval semantics, `:none` hides the overall report. Brackets and CLD are controlled separately by `marks`.
+- `show_n=true`, `n_position=(0.02,0.98)`, `n_size=13`: Retained counts in relative axis coordinates. Paired results distinguish group `n_obs` from comparison-specific `n_pairs`; adjustments are reported per family.
 - `orientation=:vertical`: Use `:horizontal` to swap category and response axes.
 - `dodge=automatic`: Optional one subgroup key per observation. `n_dodge=automatic` infers the number of dodge slots.
-- `width=0.8`, `gap=0.2`, `dodge_gap=0.03`: Category/body width and gaps; shared positions align the body and marks.
-- `mark_color=:black`, `mark_size=14`, `mark_linewidth=1.5`: Annotation color, text size, and bracket line width.
+- `width=0.6`, `gap=0.2`, `dodge_gap=0.03`: Category/body width and gaps; shared positions align the body and marks.
+- `mark_color=:black`, `mark_size=16`, `mark_linewidth=1.5`: Annotation color, text size, and bracket line width.
 - `mark_gap=0.08`: Positive annotation spacing relative to the response extent.
 - `bracket=(;)`: Native `Makie.bracket` options, for example `(style=:curly, width=12)`. Text and space are managed by AsteroG.
 - `mark_autolimits=true`, `mark_padding=8`: Reserve space for annotation glyphs, with extra pixel clearance. Explicit axis limits take precedence.
 - `visible=true`: Show/hide body and marks together.
 
-For transparency use an alpha-bearing color such as `color=(:steelblue, 0.5)`; statistical `alpha` is never forwarded as body opacity.
+Use native `alpha` or an alpha-bearing color for transparency; `siglevel` controls inference.
 
 # Body Keywords
 - `color=:steelblue`: Bar fill; per-observation colors must be constant within each summarized group.
 - `error=:sem`: Standard error of the mean; use `:sd` for sample standard deviation. Neither is a confidence interval.
+- `whiskerwidth=10`: Error-bar end-cap width in pixels; use `0` to hide caps.
 - `fillto=automatic`: Bar baseline, forwarded to `Makie.barplot`.
 Bodies use `Makie.barplot` and `Makie.errorbars`. Only the listed attributes and shared layout/annotation controls are exposed. Inference always uses raw samples rather than bar heights.
 
@@ -168,6 +167,7 @@ Makie.@recipe SBarPlot (groups, values) begin
     color = :steelblue
     error = :sem
     fillto = Makie.automatic
+    whiskerwidth = 10
 end
 
 Makie.convert_arguments(::Type{<:SBarPlot}, groups::AbstractVector, values::AbstractVector) = (groups, values)
@@ -178,7 +178,7 @@ function Makie.plot!(plot::SBarPlot)
     Makie.barplot!(plot, plot.summary_positions, plot.summary_means; color=plot.summary_colors,
         width=plot.sample_width, gap=0, fillto=plot.fillto, direction=plot.summary_direction, visible=plot.visible)
     Makie.errorbars!(plot, plot.summary_x, plot.summary_y, plot.summary_errors;
-        direction=plot.summary_direction, color=:black, visible=plot.visible)
+        direction=plot.summary_direction, color=:black, whiskerwidth=plot.whiskerwidth, visible=plot.visible)
     draw_statmarks!(plot; anchors=:summary_anchors)
     return plot
 end
@@ -195,7 +195,8 @@ function Makie.plot!(plot::SErrorBar)
         end
     end
     Makie.errorbars!(plot, plot.summary_x, plot.summary_y, plot.summary_errors;
-        direction=plot.summary_direction, color=plot.summary_colors, linewidth=plot.linewidth, visible=plot.visible)
+        direction=plot.summary_direction, color=plot.summary_colors, linewidth=plot.linewidth,
+        whiskerwidth=plot.whiskerwidth, visible=plot.visible)
     Makie.scatter!(plot, plot.summary_x, plot.summary_y; color=plot.summary_colors, markersize=plot.summary_markersize, visible=plot.visible)
     draw_statmarks!(plot; anchors=:summary_anchors)
     return plot
@@ -211,36 +212,34 @@ Combine density, raw observations and optional box summaries in a statistical ra
 - `values::AbstractVector`: Raw observations aligned with `groups`. Retained values must be finite real numbers. At least two groups and two observations per compared group are required.
 
 # Statistical Keywords
-- `test::Symbol=:tamhane`: Independent-sample post-hoc method. See **Supported Methods** below.
-- `alpha=0.05`: Significance threshold in `(0, 1)`, not visual transparency. Internally `nothing` means use the default or the supplied result's threshold.
-- `result=nothing`: Reuse a keyed `PairwiseResult` for undodged input instead of computing inference. Do not also specify `test` or `alpha`. Keys and counts are checked, not observation identity; provenance remains the caller's responsibility.
-- `dropmissing::Bool=true`: Remove rows containing missing groups, values, dodge keys, or supported per-observation style values, using one common mask before testing and drawing. Warn when deleting rows and narrow union element types. `false` rejects missing observations. NaN/Inf are errors in either mode.
-- `compare=:groups`: Compare `:groups` or `:dodge`. The latter requires dodge keys.
-- `within=automatic`: With dodge, condition on the other role; each level defines a separate multiple-comparison family. Explicit roles must agree with the comparison. Facets also define separate families; there is no figure-wide correction.
-- `marks=:bracket`: `:bracket` for pairwise comparisons or `:cld` for compact letters. Shared letters indicate nonrejection, not equivalence.
-- `show_ns=true`: Include nonrejected pairwise comparisons in bracket labels.
-- `label_format=:stars`: Bracket labels use `:stars` or `:pvalue`. Decisions follow the selected test/alpha; stars use conventional p-value thresholds.
-
-# Supported Methods
-- `:tamhane` (default): Tamhane's T2, allowing unequal variances.
-- `:tukey`: Tukey's HSD for an equal-variance parametric comparison.
-- `:dunn_bonferroni`: Rank-based Dunn comparisons with Bonferroni adjustment.
-- `:dunn_sidak`: Rank-based Dunn comparisons with Sidak adjustment.
-- `:nemenyi`: Rank-based Nemenyi comparisons.
-
-Methods describe independent samples, not paired or repeated measurements. No automatic normality test or automatic method selection is performed.
+- `test=:auto`: Two independent numerical groups use Welch t-test; more groups use Welch ANOVA. Explicit methods include `:student_t`, `:welch_t`, `:paired_t`, `:mann_whitney`, `:wilcoxon_signed_rank`, `:anova`, `:welch_anova`, `:kruskal_wallis`, `:jonckheere_terpstra`, and `:none`. See `compute_stats` for input requirements.
+- `posthoc=nothing`: Optional follow-up method: `:tukey` for ANOVA, `:tamhane` for Welch ANOVA, or `:dunn_bonferroni`, `:dunn_sidak`, `:nemenyi` for Kruskal-Wallis. No follow-up is implicitly triggered by significance.
+- `comparisons`: Explicit key pairs or `:pairwise`, `:adjacent` (next minus previous), `:reference` (other minus reference). Multiple groups with a two-sample test require a comparison family.
+- `order`, `reference`: Group order and reference key. Trends require explicit order or ordered categorical groups.
+- `adjust=:auto`: Holm for multiple elementary comparisons; post-hoc methods retain their built-in correction. Also accepts `:none`, `:bonferroni`, `:bh` for elementary comparisons.
+- `siglevel=0.05`, `conflevel=0.95`: Decision threshold and individual confidence level. `alpha` is native graphical transparency.
+- `alternative=:two_sided`, `null=0`: Direction (`:greater` or `:less` when supported) and null difference.
+- `paired=false`, `id=nothing`: Pair by explicit unique subject IDs, never row order. Incomplete pairs are reported per comparison.
+- `test_options=(;)`: Backend-specific named options; unsupported options fail.
+- `result=nothing`: Reuse an `AnalysisResult` or compatible conditional result. Faceted AoG layers accept an `AnalysisCollection` keyed by panel identity; one result is never broadcast across facets. Keys and counts are checked; sample-result data provenance remains the caller's responsibility. AoG inference uses sorted comparison keys unless `order` is supplied, preserving ordered categorical levels; graphical color grouping does not select comparison direction.
+- `dropmissing=true`: Remove missing required inputs and aligned per-observation attributes using one common mask. `false` rejects missing observations. NaN and Inf always fail.
+- `compare=:groups`, `within=automatic`: With dodge, compare groups within each dodge level, or `compare=:dodge` within each group. Each family is corrected independently.
+- `marks=:auto`: Comparisons use brackets, an overall hypothesis uses an overall annotation, and no test gives no marks. Explicit choices are `:bracket`, `:overall`, `:cld`, `:none`. CLD requires a complete supported post-hoc family.
+- `show_ns=true`, `label_format=:stars`: Filter display only; `:pvalue` shows numeric bracket labels. Shared CLD letters mean nonrejection, not equivalence.
 
 # Layout and Annotation Keywords
+- `report=:compact`: Overall report density; `:detailed` includes available effects and interval semantics, `:none` hides the overall report. Brackets and CLD are controlled separately by `marks`.
+- `show_n=true`, `n_position=(0.02,0.98)`, `n_size=13`: Retained counts in relative axis coordinates. Paired results distinguish group `n_obs` from comparison-specific `n_pairs`; adjustments are reported per family.
 - `orientation=:vertical`: Use `:horizontal` to swap category and response axes.
 - `dodge=automatic`: Optional one subgroup key per observation. `n_dodge=automatic` infers the number of dodge slots.
-- `width=0.8`, `gap=0.2`, `dodge_gap=0.03`: Category/body width and gaps; shared positions align the body and marks.
-- `mark_color=:black`, `mark_size=14`, `mark_linewidth=1.5`: Annotation color, text size, and bracket line width.
+- `width=0.6`, `gap=0.2`, `dodge_gap=0.03`: Category/body width and gaps; shared positions align the body and marks.
+- `mark_color=:black`, `mark_size=16`, `mark_linewidth=1.5`: Annotation color, text size, and bracket line width.
 - `mark_gap=0.08`: Positive annotation spacing relative to the response extent.
 - `bracket=(;)`: Native `Makie.bracket` options, for example `(style=:curly, width=12)`. Text and space are managed by AsteroG.
 - `mark_autolimits=true`, `mark_padding=8`: Reserve space for annotation glyphs, with extra pixel clearance. Explicit axis limits take precedence.
 - `visible=true`: Show/hide body and marks together.
 
-For transparency use an alpha-bearing color such as `color=(:steelblue, 0.5)`; statistical `alpha` is never forwarded as body opacity.
+Use native `alpha` or an alpha-bearing color for transparency; `siglevel` controls inference.
 
 # Body Keywords
 - `color=:steelblue`: Body color.
@@ -263,7 +262,7 @@ groups = repeat([1, 2, 3], inner=8)
 values = [1.1, 1.8, 2.0, 2.4, 1.5, 2.2, 1.7, 2.6,
     2.4, 3.1, 2.8, 3.6, 3.2, 2.6, 3.8, 3.4,
     4.0, 4.8, 4.2, 5.1, 4.5, 5.3, 4.7, 5.0]
-figure, axis, plot = srainclouds(groups, values; marks=:cld, color=:teal)
+figure, axis, plot = srainclouds(groups, values; posthoc=:tamhane, marks=:cld, color=:teal)
 ```
 """
 Makie.@recipe SRainClouds (groups, values) begin

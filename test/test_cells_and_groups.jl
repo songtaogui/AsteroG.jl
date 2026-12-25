@@ -42,15 +42,15 @@ using AlgebraOfGraphics: data, mapping, visual, draw
     dodge = repeat(["before", "after"], inner=6, outer=2)
     values = vcat(collect(1.:6.), collect(4.:9.), collect(8.:13.), collect(12.:17.))
     colors = [key == "before" ? :steelblue : :orange for key in dodge]
-    test = :tukey
+    posthoc = :tukey
 
     @testset "Conditional families use actual dodge geometry" begin
-        figure, axis, plot = sboxplot(groups, values; test, dodge, compare=:dodge, within=:groups, color=colors)
+        figure, axis, plot = sboxplot(groups, values; posthoc, dodge, compare=:dodge, within=:groups, color=colors)
         context = plot.stat_context[]
         @test context.stats isa ConditionalResult
         @test length(context.stats.families) == 2
         @test all(family -> family.counts == [6,6], context.stats.families)
-        expected, expected_width = CairoMakie.Makie.compute_x_and_width(Float64.(groups), 0.8, 0.2,
+        expected, expected_width = CairoMakie.Makie.compute_x_and_width(Float64.(groups), 0.6, 0.2,
             repeat([1,2], inner=6, outer=2), CairoMakie.Makie.automatic, 0.03)
         @test plot.sample_positions[] == expected
         @test plot.sample_width[] == expected_width
@@ -81,7 +81,7 @@ using AlgebraOfGraphics: data, mapping, visual, draw
         for constructor in (sboxplot, sviolin, sbeeswarm, sbarswarm, serrorbar, srainclouds)
             for orientation in (:vertical, :horizontal)
                 axis_options = orientation == :vertical ? (; yscale=log10) : (; xscale=log10)
-                figure, axis, plot = constructor(groups, values; test, dodge, compare=:dodge, color=colors,
+                figure, axis, plot = constructor(groups, values; posthoc, dodge, compare=:dodge, color=colors,
                     orientation, axis=axis_options, bracket=(style=:square, fontsize=20.))
                 @test length(plot.mark_labels[]) == 2
                 @test all(point -> all(isfinite, point), plot.stat_limit_points[])
@@ -93,7 +93,7 @@ using AlgebraOfGraphics: data, mapping, visual, draw
                 end
             end
         end
-        figure, axis, rain = srainclouds(groups, values; test, dodge, compare=:dodge, color=colors)
+        figure, axis, rain = srainclouds(groups, values; posthoc, dodge, compare=:dodge, color=colors)
         CairoMakie.Makie.update!(rain, groups, values .+ 2)
         @test rain.sample_values[] == values .+ 2
         @test length(filter(child -> child isa CairoMakie.Makie.RainClouds, rain.plots)) == 1
@@ -134,7 +134,7 @@ using AlgebraOfGraphics: data, mapping, visual, draw
         table = vcat(table, duplicate)
         for recipe in (SBoxPlot, SViolin, SBeeSwarm, SBarSwarm, SErrorBar, SRainClouds)
             grid = draw(data(table) * mapping(:category => string, :value, color=:treatment, dodge=:treatment, col=:panel) *
-                visual(recipe; test, compare=:dodge, within=:groups))
+                visual(recipe; posthoc, compare=:dodge, within=:groups))
             @test length(grid.grid) == 2
             for entry in grid.grid
                 plot = only(filter(plot -> plot isa recipe, entry.axis.scene.plots))

@@ -6,12 +6,12 @@ using AlgebraOfGraphics
     groups = repeat([1, 2], inner=4)
     values = Union{Missing,Float64}[1, 2, 3, missing, 4, 5, 6, 7]
     complete = coalesce.(values, 2.5)
-    stats = compute_stats(groups, complete; test=:tukey, alpha=0.01)
-    @test stats.alpha == 0.01
+    stats = compute_stats(groups, complete; posthoc=:tukey, siglevel=0.01)
+    @test stats.plan.siglevel == 0.01
     backend = AsteroG.HypothesisTestsExtra.PostHocPar([complete[1:4], complete[5:8]]; method=:tukey, alpha=0.01)
-    @test getproperty.(stats.backend.comparisons, :p_value) == getproperty.(backend.comparisons, :p_value)
+    @test getproperty.(stats.comparisons, :p_value) == getproperty.(backend.comparisons, :p_value)
     @test_throws ArgumentError compute_stats(groups, complete; test=:asr)
-    @test_throws ArgumentError sample_context(groups, complete; result=stats, alpha=0.05)
+    @test_logs (:warn, r"Explicit result takes precedence") sample_context(groups, complete; result=stats, siglevel=0.05)
     counts = [42 18 10; 16 38 16; 10 20 40]
     @test compute_cell_stats(counts; test=:asr_bh) isa CellResult
     @test compute_cell_stats(counts; test=:chisq_bonferroni, cld=true) isa CellCLDResult
@@ -19,7 +19,7 @@ using AlgebraOfGraphics
     @test_throws ArgumentError compute_cell_stats(counts; test=:asr, cld=true)
     @test_throws ArgumentError compute_cell_stats(counts; cld=:yes)
     for recipe in (sboxplot, sviolin, sbarplot, serrorbar, sbeeswarm, sbarswarm, srainclouds)
-        figure, axis, plot = recipe(groups, values; test=:tamhane)
+        figure, axis, plot = recipe(groups, values; posthoc=:tamhane)
         @test plot.stat_context[].stats.counts == [3, 4]
         @test eltype(plot.sample_values[]) <: Real
         @test plot.sample_keep[] == [true, true, true, false, true, true, true, true]
@@ -46,7 +46,7 @@ using AlgebraOfGraphics
     @test length(styled.clean_color[]) == 6
     _, _, intervals = serrorbar(groups, values; markersize=fill(9, 8))
     @test intervals.summary_markersize[] == [9, 9]
-    _, _, cells = sbubble(counts; alpha=0.01, opacity=0.4)
+    _, _, cells = sbubble(counts; siglevel=0.01, alpha=0.4)
     @test cells.cell_context[].stats.backend.alpha == 0.01
     @test cells.cell_context[].counts == counts
     @test_throws r"ArgumentError" sboxplot(groups, fill(missing, 8))
@@ -60,20 +60,16 @@ end
     table = DataFrame(group=repeat(["A", "B"], inner=4),
         value=Union{Missing,Float64}[1, 2, 3, missing, 4, 5, 6, 7])
     layer = data(table) * mapclean(:group, :value, color=:group)
-    @test draw(layer * visual(SBoxPlot; test=:tukey)) !== nothing
+    @test draw(layer * visual(SBoxPlot; posthoc=:tukey)) !== nothing
     @test draw(layer * visual(BoxPlot)) !== nothing
-    rendered = draw(layer * visual(SBoxPlot; test=:tukey, alpha=0.01))
+    rendered = draw(layer * visual(SBoxPlot; posthoc=:tukey, siglevel=0.01))
     sample = only(filter(plot -> plot isa SBoxPlot, only(rendered.grid).axis.scene.plots))
-    @test sample.stat_context[].stats.alpha == 0.01
+    @test sample.stat_context[].stats.plan.siglevel == 0.01
     mktempdir() do directory
         path = joinpath(directory, "mapped-missing.svg")
         save(path, rendered.figure)
         @test filesize(path) > 1000
     end
-    @test AlgebraOfGraphics._get(SBoxPlot, AlgebraOfGraphics.dictionary([:alpha => 0.01]),
-        AlgebraOfGraphics.MixedArguments(), :alpha, 1.0) == 1.0
-    @test AlgebraOfGraphics._get(SProportion, AlgebraOfGraphics.dictionary([:alpha => 0.01, :opacity => 0.4]),
-        AlgebraOfGraphics.MixedArguments(), :alpha, 1.0) == 0.4
     @test ismissing(table.value[4])
     table.panel = Union{Missing,String}["one", "one", "one", missing, "one", "one", "one", "one"]
     @test draw(data(table) * mapclean(:group, :value, col=:panel) * visual(SViolin)) !== nothing

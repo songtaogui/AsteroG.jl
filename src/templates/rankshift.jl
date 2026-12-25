@@ -35,11 +35,11 @@ function _rank_summary(scores, decreasing)
 end
 
 """
-    prepare_rankshift(table; id, condition, value, test=:tamhane, alpha=0.05, conditions=nothing,
+    prepare_rankshift(table; id, condition, value, test=:auto, siglevel=0.05, conditions=nothing,
                       summary=mean, decreasing=true, matching=:strict, id_order=nothing)
 
 Validate and prepare two ranked distributions from a Tables.jl-compatible table. Each condition independently
-compares IDs using raw observations and the selected `test` Symbol and `alpha`. Ranking uses `summary`
+compares IDs using raw observations and the selected analysis options and `siglevel`. Ranking uses `summary`
 only; it does not change the tested observations. At least two IDs with two
 observations each are needed on both sides.
 
@@ -66,12 +66,12 @@ table = DataFrame(id=repeat(["A", "B"], inner=3, outer=2),
     condition=repeat(["Before", "After"], inner=6),
     value=[1., 2, 3, 4, 5, 6, 5, 6, 7, 2, 3, 4])
 prepared = prepare_rankshift(table; id=:id, condition=:condition, value=:value,
-    test=:tamhane, alpha=0.05)
+    posthoc=:tamhane, siglevel=0.05)
 ```
 """
-function prepare_rankshift(table; id::Symbol, condition::Symbol, value::Symbol, test=nothing, alpha=nothing,
-        conditions=nothing, summary=mean, decreasing=true, matching=:strict, id_order=nothing)
-    options = _sample_test(test, alpha)
+function prepare_rankshift(table; id::Symbol, condition::Symbol, value::Symbol, test=nothing, siglevel=nothing,
+        conditions=nothing, summary=mean, decreasing=true, matching=:strict, id_order=nothing, kwargs...)
+    options = (; test, siglevel, kwargs...)
     Tables.istable(table) || throw(ArgumentError("Supply a Tables.jl-compatible table."))
     columns = Tables.columntable(table)
     all(column -> column in propertynames(columns), (id, condition, value)) || throw(ArgumentError("id, condition and value must name table columns."))
@@ -110,7 +110,7 @@ function _rankshift_body(config)
     recipe = config.recipe
     recipe in (SBoxPlot, SViolin, SBeeSwarm, SBarPlot, SBarSwarm, SErrorBar, SRainClouds) ||
         throw(ArgumentError("Unsupported rank-shift body; use a supported statistical sample recipe."))
-    reserved = (:test, :alpha, :result, :orientation, :dodge, :n_dodge, :compare, :within, :marks, :label_format, :show_ns)
+    reserved = (ANALYSIS_ATTRIBUTES..., :result, :orientation, :dodge, :n_dodge, :compare, :within, :marks, :label_format, :show_ns)
     any(key -> key in reserved, keys(options)) && throw(ArgumentError("Side options cannot override shared statistics, marks, orientation or grouping."))
     return recipe, options
 end
@@ -119,13 +119,13 @@ function _draw_rank_side!(axis, prepared, side, config, marks, label_format, sho
     recipe, options = _rankshift_body(config)
     slots = Dict(zip(prepared.ids, side.slots))
     groups = [slots[key] for key in side.groups]
-    result = PairwiseResult([slots[key] for key in side.result.groups], side.result.counts, side.result.method, side.result.alpha, side.result.backend)
+    result = _rekey_result(side.result, [slots[key] for key in side.result.groups])
     return Makie.plotfunc!(recipe)(axis, groups, side.values; options..., result,
         orientation=:horizontal, marks, label_format, show_ns)
 end
 
 """
-    srankshift(table; id, condition, value, test=:tamhane, alpha=0.05, kwargs...)
+    srankshift(table; id, condition, value, test=:auto, siglevel=0.05, kwargs...)
 
 Connect two ranked distributions with independently selectable statistical bodies.
 
@@ -134,8 +134,8 @@ Connect two ranked distributions with independently selectable statistical bodie
 - `id`, `condition`, `value`: Required Symbol column selectors. Each retained ID needs at least two finite observations in each condition; at least two shared IDs are required. Missing values must be filtered explicitly before preparation.
 
 # Statistical Keywords
-- `test=:tamhane`, `alpha=0.05`: Shared method and significance threshold. Supported methods are `:tamhane`, `:tukey`, `:dunn_bonferroni`, `:dunn_sidak`, and `:nemenyi`. Each side independently compares IDs using raw observations. No between-condition, paired, or rank-change test is performed.
-- `marks=:cld`: Compact letters or `:bracket` pairwise annotations on both sides.
+- `test=:auto`, `siglevel=0.05`: Shared primary test and threshold. `posthoc`, `comparisons`, `adjust`, `reference`, `alternative`, and `conflevel` have the same meaning as in `compute_stats`. Each side independently analyzes raw observations; no between-condition, paired, or rank-change test is performed.
+- `marks=:auto`: Overall annotations or pairwise brackets according to the results. Explicit `:cld` requires a complete supported post-hoc family. Both sides use the same display mode.
 - `label_format=:stars`, `show_ns=true`: Bracket label format (`:stars`/`:pvalue`) and inclusion of nonrejected comparisons.
 
 # Ranking Keywords
@@ -146,7 +146,7 @@ Connect two ranked distributions with independently selectable statistical bodie
 - `id_order=nothing`: Stable tie order containing each retained ID once. Defaults to first appearance. Scores tied in rank receive average ranks but distinct display slots.
 
 # Body and Layout Keywords
-- `left=(recipe=SBoxPlot, options=(;))`, `right=(recipe=SBoxPlot, options=(;))`: Independently select `SBoxPlot`, `SViolin`, `SBeeSwarm`, `SBarPlot`, `SBarSwarm`, `SErrorBar`, or `SRainClouds`. Swarms require SwarmMakie. Options configure the body, not shared tests, alpha, marks, orientation or grouping.
+- `left=(recipe=SBoxPlot, options=(;))`, `right=(recipe=SBoxPlot, options=(;))`: Independently select `SBoxPlot`, `SViolin`, `SBeeSwarm`, `SBarPlot`, `SBarSwarm`, `SErrorBar`, or `SRainClouds`. SwarmMakie is loaded automatically. Options configure the body, not shared analysis options, marks, orientation or grouping.
 - `shared_scale=true`: Link response-axis limits. Both response scales must agree; use `false` for independent scales.
 - `axis=(;)`: Makie.Axis options shared by distribution axes. `left_axis=(;)` and `right_axis=(;)` override them by side.
 - `link_axis=(;)`: Connection-axis options. Category labels face inward by default: left axis on the right, right axis on the left.
@@ -169,7 +169,7 @@ table = DataFrame(id=repeat(["A", "B"], inner=4, outer=2),
     condition=repeat(["Before", "After"], inner=8),
     value=[1., 2, 3, 2, 5, 6, 7, 6, 7, 8, 9, 8, 2, 3, 4, 3])
 panel = srankshift(table; id=:id, condition=:condition, value=:value,
-    test=:tamhane, left=(recipe=SViolin, options=(color=:teal,)),
+    posthoc=:tamhane, left=(recipe=SViolin, options=(color=:teal,)),
     right=(recipe=SBoxPlot, options=(color=:coral,)))
 ```
 """
@@ -179,7 +179,7 @@ function srankshift(table; figure=(;), kwargs...)
 end
 
 """
-    srankshift!(position, table; id, condition, value, test=:tamhane, alpha=0.05, kwargs...)
+    srankshift!(position, table; id, condition, value, test=:auto, siglevel=0.05, kwargs...)
 
 Embed two ranked distributions in an existing Makie layout position and connect them with independently selectable statistical bodies.
 
@@ -188,8 +188,8 @@ Embed two ranked distributions in an existing Makie layout position and connect 
 - `id`, `condition`, `value`: Required Symbol column selectors. Each retained ID needs at least two finite observations in each condition; at least two shared IDs are required. Missing values must be filtered explicitly before preparation.
 
 # Statistical Keywords
-- `test=:tamhane`, `alpha=0.05`: Shared method and significance threshold. Supported methods are `:tamhane`, `:tukey`, `:dunn_bonferroni`, `:dunn_sidak`, and `:nemenyi`. Each side independently compares IDs using raw observations. No between-condition, paired, or rank-change test is performed.
-- `marks=:cld`: Compact letters or `:bracket` pairwise annotations on both sides.
+- `test=:auto`, `siglevel=0.05`: Shared primary test and threshold. `posthoc`, `comparisons`, `adjust`, `reference`, `alternative`, and `conflevel` have the same meaning as in `compute_stats`. Each side independently analyzes raw observations; no between-condition, paired, or rank-change test is performed.
+- `marks=:auto`: Overall annotations or pairwise brackets according to the results. Explicit `:cld` requires a complete supported post-hoc family. Both sides use the same display mode.
 - `label_format=:stars`, `show_ns=true`: Bracket label format (`:stars`/`:pvalue`) and inclusion of nonrejected comparisons.
 
 # Ranking Keywords
@@ -200,7 +200,7 @@ Embed two ranked distributions in an existing Makie layout position and connect 
 - `id_order=nothing`: Stable tie order containing each retained ID once. Defaults to first appearance. Scores tied in rank receive average ranks but distinct display slots.
 
 # Body and Layout Keywords
-- `left=(recipe=SBoxPlot, options=(;))`, `right=(recipe=SBoxPlot, options=(;))`: Independently select `SBoxPlot`, `SViolin`, `SBeeSwarm`, `SBarPlot`, `SBarSwarm`, `SErrorBar`, or `SRainClouds`. Swarms require SwarmMakie. Options configure the body, not shared tests, alpha, marks, orientation or grouping.
+- `left=(recipe=SBoxPlot, options=(;))`, `right=(recipe=SBoxPlot, options=(;))`: Independently select `SBoxPlot`, `SViolin`, `SBeeSwarm`, `SBarPlot`, `SBarSwarm`, `SErrorBar`, or `SRainClouds`. SwarmMakie is loaded automatically. Options configure the body, not shared analysis options, marks, orientation or grouping.
 - `shared_scale=true`: Link response-axis limits. Both response scales must agree; use `false` for independent scales.
 - `axis=(;)`: Makie.Axis options shared by distribution axes. `left_axis=(;)` and `right_axis=(;)` override them by side.
 - `link_axis=(;)`: Connection-axis options. Category labels face inward by default: left axis on the right, right axis on the left.
@@ -223,19 +223,21 @@ table = DataFrame(id=repeat(["A", "B"], inner=4, outer=2),
     condition=repeat(["Before", "After"], inner=8),
     value=[1., 2, 3, 2, 5, 6, 7, 6, 7, 8, 9, 8, 2, 3, 4, 3])
 panel = srankshift(table; id=:id, condition=:condition, value=:value,
-    test=:tamhane, left=(recipe=SViolin, options=(color=:teal,)),
+    posthoc=:tamhane, left=(recipe=SViolin, options=(color=:teal,)),
     right=(recipe=SBoxPlot, options=(color=:coral,)))
 ```
 """
-function srankshift!(position, table; id, condition, value, test=nothing, alpha=nothing, conditions=nothing,
+function srankshift!(position, table; id, condition, value, test=nothing, siglevel=nothing, conditions=nothing,
+        posthoc=nothing, comparisons=nothing, adjust=nothing, reference=nothing, alternative=nothing, conflevel=nothing,
         summary=mean, decreasing=true, matching=:strict, id_order=nothing,
         left=(recipe=SBoxPlot, options=(;)), right=(recipe=SBoxPlot, options=(;)),
-        marks=:cld, label_format=:stars, show_ns=true, shared_scale=true,
+        marks=:auto, label_format=:stars, show_ns=true, shared_scale=true,
         axis=(;), left_axis=(;), right_axis=(;), link_axis=(;), link_style=(;), panel_widths=(1, 0.6, 1), panel_gap=8)
-    prepared = prepare_rankshift(table; id, condition, value, test, alpha, conditions, summary, decreasing, matching, id_order)
+    prepared = prepare_rankshift(table; id, condition, value, test, siglevel, posthoc, comparisons, adjust, reference,
+        alternative, conflevel, conditions, summary, decreasing, matching, id_order)
     _rankshift_body(left)
     _rankshift_body(right)
-    marks in (:cld, :bracket) || throw(ArgumentError("marks must be :cld or :bracket."))
+    marks in (:auto, :cld, :bracket, :overall, :none) || throw(ArgumentError("Unsupported statistical marks."))
     label_format in (:stars, :pvalue) || throw(ArgumentError("label_format must be :stars or :pvalue."))
     length(panel_widths) == 3 && all(width -> width isa Real && isfinite(width) && width > 0, panel_widths) || throw(ArgumentError("panel_widths needs three positive finite numbers."))
     panel_gap isa Real && isfinite(panel_gap) && panel_gap >= 0 || throw(ArgumentError("panel_gap must be finite and nonnegative."))
@@ -280,7 +282,7 @@ function srankshift!(position, table; id, condition, value, test=nothing, alpha=
     return PanelResult(figure_object, axes, plots, prepared)
 end
 
-function statistical_results(panel::PanelResult; format=nothing)
+function statistical_results(panel::PanelResult; format=nothing, component=:all)
     prepared = panel.prepared
     prepared isa RankShiftData || throw(ArgumentError("This panel has no statistical result protocol."))
     results = map((:left, :right), prepared.conditions) do side, condition
@@ -289,7 +291,7 @@ function statistical_results(panel::PanelResult; format=nothing)
     end
     if format == :table
         tables = map(results) do result
-            table = _statistical_table(result)
+            table = _statistical_table(result; component)
             table.side = fill(result.metadata.side, nrow(table))
             table.condition = fill(result.metadata.condition, nrow(table))
             table

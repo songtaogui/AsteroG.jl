@@ -1,0 +1,24 @@
+[deps]
+AlgebraOfGraphics = "cbdf2221-f076-402e-a563-3d30da359d67"
+AoGRecipeUtil = "3c8b1347-7800-4f25-9b74-f1909e430fcc"
+AsteroG = "b463ae24-89e9-442e-8041-7aa4b09ee154"
+CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
+DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
+GLM = "38e38edf-8417-5370-95a0-9cbb8c7f171a"
+MixedModels = "ff71e718-51f3-5ec2-a782-8ffcbfa3c316"
+StatsModels = "3eaba693-59b7-5ba5-a881-562e759f1c8d"
+StatsAPI = "82ae8749-77ed-4fe6-ae5f-f523153014b0"
+SwarmMakie = "0b1c068e-6a84-4e66-8136-5c95cafa83ed"
+CategoricalArrays = "324d7699-5711-5eae-9e2f-1d82baa6b597"
+HypothesisTestsExtra = "ddd859b9-8813-4e20-ab59-a7b08a106634"
+Makie = "ee78f7c6-11fb-53f2-987a-cfe4a2b5a57a"
+
+[sources]
+AoGRecipeUtil = {url = "https://github.com/songtaogui/AoGRecipeUtil.jl", rev = "996c287175b9432a33b2a774a3750069c5d84469"}
+AsteroG = {path = ".."}
+HypothesisTestsExtra = {url = "https://github.com/songtaogui/HypothesisTestsExtra.jl", rev = "b478cb96be589767479a120222cca03378aa7e01"}
+
+[compat]
+CairoMakie = "0.15"
+julia = "1.12"

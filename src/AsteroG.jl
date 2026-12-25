@@ -15,59 +15,81 @@ using DataFrames
 import CategoricalArrays
 using Statistics
 using StatsAPI
+import StatsModels
+import Distributions
+import Tables
+import LinearAlgebra
 using HypothesisTests
 using HypothesisTestsExtra
 using GeometryBasics
 using Makie
 using Makie: Text, Lines
+import SwarmMakie
 
 using AoGRecipeUtil
-include("theme.jl")
-include("cell_table.jl")
+include("plotting/theme.jl")
+include("data/cells.jl")
 include("components/split_tile.jl")
 include("compositions/layers.jl")
 include("templates/criteria.jl")
 
 # --- 2. Internal File Includes ---
-# Define core data structures and enums
-include("types.jl")
-# Helper functions for formatting and column handling
-include("utils.jl")
-# Statistical engine wrappers and dispatchers
-include("inference/dispatch.jl")
-# Coordinate calculation and geometric mapping
-include("geometry.jl")
-# AOG integration and operator overloading (*)
-include("integration.jl")
-# Industry-standard configuration presets
-include("presets.jl")
-include("statistics.jl")
-include("statistical_results.jl")
-include("cell_statistics.jl")
-include("conditional_statistics.jl")
-include("recipes/context.jl")
-include("missing.jl")
-include("recipes/marks.jl")
-include("recipes/protocol.jl")
+include("plotting/formatting.jl")
+include("analysis/core.jl")
+include("analysis/results.jl")
+include("analysis/cells.jl")
+include("analysis/conditional.jl")
+include("analysis/partition.jl")
+include("analysis/regression.jl")
+include("analysis/effects.jl")
+include("plotting/panel_text.jl")
+include("plotting/reporting.jl")
+include("analysis/correlation.jl")
+include("plotting/context.jl")
+include("data/missing.jl")
+include("plotting/marks.jl")
+include("plotting/protocol.jl")
+include("plotting/paired.jl")
+include("recipes/univariate.jl")
+include("recipes/distributions.jl")
 include("recipes/sboxplot.jl")
 include("recipes/sviolin.jl")
 include("recipes/summaries.jl")
 include("recipes/swarm.jl")
+include("recipes/ridge.jl")
 include("recipes/cell_colors.jl")
 include("recipes/cells.jl")
 include("recipes/sbubble.jl")
-include("recipes/aog.jl")
+include("recipes/regression.jl")
+include("recipes/scatter.jl")
+include("integration/aog/contracts.jl")
+include("integration/aog/mapping.jl")
+include("integration/aog/sigmark.jl")
+include("integration/aog/regmark.jl")
+include("integration/aog/regression.jl")
+include("integration/aog/correlation.jl")
 include("compositions/cell_annotations.jl")
 include("compositions/statbubble.jl")
 include("components/rank_links.jl")
 include("templates/rankshift.jl")
-include("plot_docstrings.jl")
+include("templates/diagnostics.jl")
+include("templates/marginals.jl")
+include("recipes/docstrings.jl")
 
 # --- 3. Public API Exports ---
 # Statistical result protocol
 export StatisticalResults, statistical_results, StatisticalRecipeSpec, statistical_spec
-export AbstractStatResult, PairwiseResult, ConditionalResult
+export statistical_table
+export statistical_report
+export CorrelationResult, compute_correlation, SScatter, sscatter, sscatter!, sscatterstats
+export AbstractStatResult, AnalysisResult, AnalysisPlan, ConditionalResult, AnalysisCollection
+export TestAdapter, TestInfo
 export compute_stats
+export SigMark, StatisticalLayer, sigmark, analysis
+export RegressionResult, compute_regression, predict_regression, regression_test, compare_models
+export regression_effects, regression_contrast, regression_diagnostics
+export RegMark, RegressionLayer, regmark
+export SRegression, sregression, sregression!, SCoefficient, scoefficient, scoefficient!
 export CellResult, CellCLDResult, compute_cell_stats
 # Statistical recipe protocol
 export statistical_attributes, statistical_recipe_attributes, prepare_statistics!, draw_statmarks!
@@ -75,10 +97,13 @@ export sample_body_attributes, sample_body_options
 export SampleContext, sample_context, GroupAnchors, sample_anchors, MarkGeometry, layout_statmarks
 # Concrete statistical recipes
 export SBoxPlot, sboxplot, sboxplot!
+export SDensity, sdensity, sdensity!, SHistogram, shistogram, shistogram!
+export SECDF, secdf, secdf!, SQQ, sqq, sqq!, regdiagnostics
 export SViolin, sviolin, sviolin!
 export SBeeSwarm, sbeeswarm, sbeeswarm!
 export SBarSwarm, sbarswarm, sbarswarm!
 export SRainClouds, srainclouds, srainclouds!
+export SRidge, sridge, sridge!
 export SErrorBar, serrorbar, serrorbar!
 export SHeatmap, sheatmap, sheatmap!, SProportion, sproportion, sproportion!, SSankey, ssankey, ssankey!
 export SBubble, sbubble, sbubble!, statbubble, count_bubbles
@@ -94,14 +119,9 @@ export splitcells
 export PanelResult, prepare_criteria, criteria_panel
 export statistical_aesthetics, statistical_mandatory_attributes
 export sample_body_attributes, sample_body_options
-export TestInfo, list_tests, test_info, register_test!, unregister_test!, update_test!
-export get_posthoc_tests, get_test_categories, has_test, validate_testinfo, validate_registry!
-export dispatch_test, get_stats, test_onesample, test_twosample
-export test_multisample_overall, test_multisample_pairwise
-export test_contingency_overall, test_contingency_row, test_contingency_cell
+export list_tests, test_info, register_test!, unregister_test!
 # Low-level statistical marks and diagnostics
-export StatResult, GeometryData, SigMarkSpec, SigDisplayType, Bracket, CLD, AnnotationOnly, Cell
-export Presets, p_to_stars, format_pvalue
+export p_to_stars, format_pvalue
 export theme_asterog
 export mapclean
 

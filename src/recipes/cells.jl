@@ -21,7 +21,7 @@ end
 
 Return Makie documented attributes for cell inference and annotations. Splat
 `cell_attributes()...` inside `Makie.@recipe`, then call `prepare_cells!` before
-`draw_cellmarks!`. Attributes include exclusive `test`/`result`, `show_ns`,
+`draw_cellmarks!`. Attributes include `test`, priority `result`, `show_ns`,
 `label_format`, `mark_size`, `mark_color`, `mark_background`, and `visible`.
 
 Automatic text color selects black/white using aligned `cell_fill_colors` and the
@@ -32,11 +32,10 @@ function cell_attributes()
     return Makie.@DocumentedAttributes begin
         test = nothing
         "Significance threshold; nothing uses 0.05 or the supplied result."
-        alpha = nothing
+        siglevel = nothing
+        adjust = nothing
         "Use component-wise row-proportion comparisons and letters instead of cell-wise inference."
         cld = nothing
-        "Visual opacity, independent of statistical alpha."
-        opacity = 1.0
         result = nothing
         marks = Makie.automatic
         show_ns = false
@@ -45,7 +44,11 @@ function cell_attributes()
         mark_color = :auto
         "Backdrop used when resolving translucent fills; match the Axis background."
         mark_background = :white
-        mark_size = 14
+        mark_size = 16
+        "Count-table totals, not the number of rows in the long-form table."
+        show_n = true
+        n_position = (0.02, 0.98)
+        n_size = 13
         visible = true
     end
 end
@@ -54,8 +57,8 @@ end
     cell_context(rows, columns, observations; test=nothing, result=nothing)
 
 Aggregate long-form raw counts and return a `CellContext` with statistics, ordered
-row/column keys, counts, and plotting positions. Select a Symbol `test`, `alpha`
-and `cld`, or supply a precomputed `CellResult`/`CellCLDResult` without those keywords.
+row/column keys, counts, and plotting positions. Select a Symbol `test`, `siglevel`
+and `cld`, or supply a precomputed `CellResult`/`CellCLDResult`; inference options are then ignored with a warning.
 Defaults are `:asr_bonferroni`, 0.05 and false; `cld=true` defaults to `:chisq_bonferroni`.
 Repeated keys aggregate; absent combinations are zero-filled. Numeric keys become
 coordinates; other keys use first-appearance positions.
@@ -64,7 +67,7 @@ Precomputed results must match keys and observed counts; they are aligned to the
 current table rather than assumed to have the same order. Inference requires a
 valid table with positive margins. Invalid inputs raise `ArgumentError`.
 """
-function cell_context(rows, columns, observations; test=nothing, alpha=nothing, cld=nothing, result=nothing)
+function cell_context(rows, columns, observations; test=nothing, siglevel=nothing, cld=nothing, adjust=nothing, result=nothing)
     length(rows) == length(columns) == length(observations) || throw(ArgumentError("Cell coordinate/count lengths differ."))
     isempty(rows) && throw(ArgumentError("No cells supplied."))
     all(value -> value isa Real && isfinite(value) && value >= 0 && isinteger(value), observations) ||
@@ -72,9 +75,9 @@ function cell_context(rows, columns, observations; test=nothing, alpha=nothing, 
     table = cell_table(rows, columns, observations)
     row_keys, column_keys, counts = table.rows.keys, table.columns.keys, table.counts
     _count_table(counts, row_keys, column_keys)
-    _result_options(test, alpha, result; cld)
+    _result_options(test, siglevel, result; cld, adjust)
     stats = if result === nothing
-        compute_cell_stats(counts; test, alpha, cld, rows=row_keys, columns=column_keys)
+        compute_stats(counts; test, siglevel, cld, adjust, rows=row_keys, columns=column_keys)
     else
         result isa Union{CellResult,CellCLDResult} || throw(ArgumentError("Expected a keyed cell result."))
         Set(result.rows) == Set(row_keys) && Set(result.columns) == Set(column_keys) || throw(ArgumentError("Cell result keys do not match plotted cells."))
@@ -103,8 +106,8 @@ optionally, `cell_fill_colors` before calling `draw_cellmarks!`. Color and label
 style changes must remain downstream so they do not rerun inference.
 """
 function prepare_cells!(plot)
-    Makie.map!(plot, [:rows, :columns, :counts, :test, :alpha, :cld, :result], :cell_context) do rows, columns, counts, test, alpha, cld, result
-        cell_context(rows, columns, counts; test, alpha, cld, result)
+    Makie.map!(plot, [:rows, :columns, :counts, :test, :siglevel, :cld, :adjust, :result], :cell_context) do rows, columns, counts, test, siglevel, cld, adjust, result
+        cell_context(rows, columns, counts; test, siglevel, cld, adjust, result)
     end
     return plot
 end
@@ -119,6 +122,7 @@ black for automatic contrast. Explicit colors always take precedence.
 """
 function draw_cellmarks!(plot; anchors=:cell_anchors, labels=nothing)
     Makie.map!(plot, [:cell_context, anchors, :show_ns, :label_format, :marks], [:cell_positions, :cell_labels]) do context, body_anchors, show_ns, label_format, marks
+        _validate_statistical_recipe(plot, context.stats, marks)
         expected = context.stats isa CellCLDResult ? :cld : :cell
         marks === Makie.automatic || marks == expected || throw(ArgumentError("This result requires marks=:$expected; cell-wise rejection flags cannot generate CLD."))
         (body_anchors.positions, cell_labels(context.stats, body_anchors; show_ns, label_format))
@@ -134,6 +138,12 @@ function draw_cellmarks!(plot; anchors=:cell_anchors, labels=nothing)
     end
     Makie.text!(plot, plot.cell_positions; text=plot[isnothing(labels) ? :cell_labels : labels], color=plot.cell_text_colors,
         fontsize=plot.mark_size, align=(:center, :center), visible=plot.visible)
+    if !(plot isa SProportion)
+        Makie.map!((context, enabled) -> enabled ? "N = $(sum(context.counts)) counts" : "",
+            plot, [:cell_context, :show_n], :count_label)
+        _panel_text!(plot, plot.n_position; text=plot.count_label, space=:relative,
+            align=(:left,:top), fontsize=plot.n_size, color=:black, visible=plot.visible)
+    end
     return plot
 end
 
@@ -155,11 +165,12 @@ Missing counts are not zero. Count recipes do not automatically delete missing o
 
 # Statistical Keywords
 - `test::Symbol`: Defaults to `:asr_bonferroni` for cell tests or `:chisq_bonferroni` when `cld=true`. Supported choices are listed below.
-- `alpha=0.05`: Significance threshold in `(0, 1)`, independent of `opacity`. Internally `nothing` inherits a supplied result's threshold.
+- `siglevel=0.05`: Significance threshold in `(0, 1)`, independent of `alpha`. Internally `nothing` inherits a supplied result's threshold.
 - `cld=false`: `false` tests individual cells; `true` compares row proportions separately within each column/component and produces compact letters. These are different inferential questions, not interchangeable label formats.
-- `result=nothing`: Reuse a `CellResult` or `CellCLDResult`. Explicit `test`, `alpha`, and `cld` cannot accompany a result. Keys and observed counts must match; reordered keys are aligned.
+- `result=nothing`: Reuse a `CellResult` or `CellCLDResult`. Explicit inference controls are ignored with a warning when a result is supplied. Keys and observed counts must match; reordered keys are aligned.
 - `marks=automatic`: Infer cell labels or CLDs from the result (`:cell` and `:cld` respectively). Incompatible mark types are rejected. SBubble instead chooses text with `text_by`.
 - `show_ns=false`: Hide nonrejected cell labels unless enabled; does not alter inference.
+- `show_n=true`, `n_position=(0.02,0.98)`, `n_size=13`: Display the raw count total, not the number of long-form rows. SProportion instead displays totals beside each bar.
 - `label_format=:stars`: Cell labels use `:stars` or `:pvalue`; component CLDs use letters. SBubble uses `text_by` instead.
 
 # Supported Methods
@@ -170,8 +181,8 @@ For `cld=true`, use `:chisq` or `:fisher`, optionally with `_bonferroni`, `_bh`,
 # Annotation and Appearance Keywords
 - `mark_color=:auto`: Choose black/white contrast against actual cell fills. `:inverse` requests RGB inversion; any explicit Makie color fixes the text color.
 - `mark_background=:white`: Backdrop used when compositing translucent colors; match the axis background.
-- `mark_size=14`: Annotation text size.
-- `opacity=1.0`: Body transparency, separate from the significance threshold.
+- `mark_size=16`: Annotation text size.
+- `alpha=1.0`: Body transparency, separate from the significance threshold.
 - `visible=true`: Body and annotation visibility.
 
 # Body Keywords
@@ -212,11 +223,12 @@ Missing counts are not zero. Count recipes do not automatically delete missing o
 
 # Statistical Keywords
 - `test::Symbol`: Defaults to `:asr_bonferroni` for cell tests or `:chisq_bonferroni` when `cld=true`. Supported choices are listed below.
-- `alpha=0.05`: Significance threshold in `(0, 1)`, independent of `opacity`. Internally `nothing` inherits a supplied result's threshold.
+- `siglevel=0.05`: Significance threshold in `(0, 1)`, independent of `alpha`. Internally `nothing` inherits a supplied result's threshold.
 - `cld=false`: `false` tests individual cells; `true` compares row proportions separately within each column/component and produces compact letters. These are different inferential questions, not interchangeable label formats.
-- `result=nothing`: Reuse a `CellResult` or `CellCLDResult`. Explicit `test`, `alpha`, and `cld` cannot accompany a result. Keys and observed counts must match; reordered keys are aligned.
+- `result=nothing`: Reuse a `CellResult` or `CellCLDResult`. Explicit inference controls are ignored with a warning when a result is supplied. Keys and observed counts must match; reordered keys are aligned.
 - `marks=automatic`: Infer cell labels or CLDs from the result (`:cell` and `:cld` respectively). Incompatible mark types are rejected. SBubble instead chooses text with `text_by`.
 - `show_ns=false`: Hide nonrejected cell labels unless enabled; does not alter inference.
+- `show_n=true`, `n_position=(0.02,0.98)`, `n_size=13`: Display the raw count total, not the number of long-form rows. SProportion instead displays totals beside each bar.
 - `label_format=:stars`: Cell labels use `:stars` or `:pvalue`; component CLDs use letters. SBubble uses `text_by` instead.
 
 # Supported Methods
@@ -227,12 +239,15 @@ For `cld=true`, use `:chisq` or `:fisher`, optionally with `_bonferroni`, `_bh`,
 # Annotation and Appearance Keywords
 - `mark_color=:auto`: Choose black/white contrast against actual cell fills. `:inverse` requests RGB inversion; any explicit Makie color fixes the text color.
 - `mark_background=:white`: Backdrop used when compositing translucent colors; match the axis background.
-- `mark_size=14`: Annotation text size.
-- `opacity=1.0`: Body transparency, separate from the significance threshold.
+- `mark_size=16`: Annotation text size.
+- `alpha=1.0`: Body transparency, separate from the significance threshold.
 - `visible=true`: Body and annotation visibility.
 
 # Body Keywords
 - `width=0.8`: Stacked-bar width.
+- `text_by=:proportion`: Data labels independent of significance marks; `:count` displays raw cell counts and `:none` hides data labels.
+- `text_digits=1`, `text_threshold=0.04`: Percentage precision and minimum within-row fraction for data labels. Statistical marks are not filtered by this threshold. Row totals form the denominator; inference always uses original counts.
+- `show_n=true`, `n_size=13`: Display each row total as `N`, not the number of table records.
 - `orientation=:vertical`: Use `:horizontal` to swap axes.
 - `colormap=:tab10`, `colorrange=automatic`: Component color scale.
 - `color=automatic`: Use component colors by default; an explicit scalar or aligned cell colors overrides them.
@@ -257,8 +272,12 @@ Makie.@recipe SProportion (rows, columns, counts) begin
     orientation = :vertical
     colormap = :tab10
     colorrange = Makie.automatic
-    opacity = 1.0
+    alpha = 1.0
     color = Makie.automatic
+    "Independent data labels: :proportion, :count, or :none; inference uses counts."
+    text_by = :proportion
+    text_digits = 1
+    text_threshold = 0.04
 end
 
 """
@@ -274,11 +293,12 @@ Missing counts are not zero. Count recipes do not automatically delete missing o
 
 # Statistical Keywords
 - `test::Symbol`: Defaults to `:asr_bonferroni` for cell tests or `:chisq_bonferroni` when `cld=true`. Supported choices are listed below.
-- `alpha=0.05`: Significance threshold in `(0, 1)`, independent of `opacity`. Internally `nothing` inherits a supplied result's threshold.
+- `siglevel=0.05`: Significance threshold in `(0, 1)`, independent of `alpha`. Internally `nothing` inherits a supplied result's threshold.
 - `cld=false`: `false` tests individual cells; `true` compares row proportions separately within each column/component and produces compact letters. These are different inferential questions, not interchangeable label formats.
-- `result=nothing`: Reuse a `CellResult` or `CellCLDResult`. Explicit `test`, `alpha`, and `cld` cannot accompany a result. Keys and observed counts must match; reordered keys are aligned.
+- `result=nothing`: Reuse a `CellResult` or `CellCLDResult`. Explicit inference controls are ignored with a warning when a result is supplied. Keys and observed counts must match; reordered keys are aligned.
 - `marks=automatic`: Infer cell labels or CLDs from the result (`:cell` and `:cld` respectively). Incompatible mark types are rejected. SBubble instead chooses text with `text_by`.
 - `show_ns=false`: Hide nonrejected cell labels unless enabled; does not alter inference.
+- `show_n=true`, `n_position=(0.02,0.98)`, `n_size=13`: Display the raw count total, not the number of long-form rows. SProportion instead displays totals beside each bar.
 - `label_format=:stars`: Cell labels use `:stars` or `:pvalue`; component CLDs use letters. SBubble uses `text_by` instead.
 
 # Supported Methods
@@ -289,14 +309,14 @@ For `cld=true`, use `:chisq` or `:fisher`, optionally with `_bonferroni`, `_bh`,
 # Annotation and Appearance Keywords
 - `mark_color=:auto`: Choose black/white contrast against actual cell fills. `:inverse` requests RGB inversion; any explicit Makie color fixes the text color.
 - `mark_background=:white`: Backdrop used when compositing translucent colors; match the axis background.
-- `mark_size=14`: Annotation text size.
-- `opacity=1.0`: Body transparency, separate from the significance threshold.
+- `mark_size=16`: Annotation text size.
+- `alpha=1.0`: Body transparency, separate from the significance threshold.
 - `visible=true`: Body and annotation visibility.
 
 # Body Keywords
 - `node_gap=0.03`: Separation between adjacent nodes in normalized layout coordinates.
 - `node_width=0.04`: Node width in layout coordinates.
-- `colormap=:tab10`, `colorrange=automatic`: Ribbon/component colors.
+- `colormap`: Muted qualitative ribbon palette by default (blue, cyan, green, gold, rose, purple, gray); use a color vector or Makie colormap name to override. `colorrange=automatic` controls its mapping.
 - `node_labels=true`, `node_label_size=12`: Show and size category labels.
 - `mark_position=0.15`: Fraction along the ribbon used for its annotation; near-source positions avoid central crossings.
 Widths encode raw counts. This is a two-sided contingency layout, not a general directed-graph Sankey engine. Bodies use `Makie.poly`/`Makie.text`, with only the documented controls exposed.
@@ -318,9 +338,9 @@ Makie.@recipe SSankey (rows, columns, counts) begin
     cell_attributes()...
     node_gap = 0.03
     node_width = 0.04
-    colormap = :tab10
+    colormap = ["#4477AA", "#66CCEE", "#228833", "#CCBB44", "#EE6677", "#AA3377", "#BBBBBB"]
     colorrange = Makie.automatic
-    opacity = 1.0
+    alpha = 1.0
     node_labels = true
     node_label_size = 12
     "Fraction along each ribbon used for its statistical label; near-source avoids central crossings."
@@ -394,7 +414,28 @@ function Makie.plot!(plot::SProportion)
     end
     _polygon_cellcolors!(plot, :proportion_colors)
     Makie.poly!(plot, plot.cell_polygons; color=plot.cell_fill_colors, visible=plot.visible)
-    draw_cellmarks!(plot)
+    Makie.map!(plot, [:cell_context, :cell_anchors, :text_by, :text_digits, :text_threshold, :show_ns, :label_format], :proportion_labels) do context, anchors, by, digits, threshold, show_ns, format
+        by in (:proportion, :count, :none) || throw(ArgumentError("text_by must be :proportion, :count, or :none."))
+        digits isa Integer && 0 <= digits <= 8 || throw(ArgumentError("text_digits must be between 0 and 8."))
+        threshold isa Real && isfinite(threshold) && 0 <= threshold <= 1 || throw(ArgumentError("text_threshold must be between 0 and 1."))
+        marks = cell_labels(context.stats, anchors; show_ns, label_format=format)
+        map(anchors.keys, marks) do key, mark
+            row = findfirst(isequal(key[1]), context.rows)
+            column = findfirst(isequal(key[2]), context.columns)
+            count = context.counts[row, column]
+            proportion = count / sum(context.counts[row, :])
+            label = by == :none || proportion < threshold ? "" : by == :count ? string(count) : digits == 0 ? "$(round(Int,100proportion))%" : "$(round(100proportion; digits))%"
+            join(filter(!isempty, [label, mark]), "\n")
+        end
+    end
+    draw_cellmarks!(plot; labels=:proportion_labels)
+    Makie.map!(plot, [:cell_context, :orientation, :show_n], [:count_positions, :count_labels]) do context, orientation, enabled
+        enabled isa Bool || throw(ArgumentError("show_n must be Bool."))
+        points = [orientation == :vertical ? Point2f(position, 1.04) : Point2f(1.04, position) for position in context.row_positions]
+        points, enabled ? ["N = $(sum(context.counts[row, :]))" for row in eachindex(context.rows)] : fill("", length(points))
+    end
+    Makie.text!(plot, plot.count_positions; text=plot.count_labels, fontsize=plot.n_size,
+        align=(:center, :center), color=:black, visible=plot.visible)
     return plot
 end
 

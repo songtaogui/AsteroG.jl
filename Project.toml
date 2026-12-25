@@ -8,35 +8,46 @@ AlgebraOfGraphics = "cbdf2221-f076-402e-a563-3d30da359d67"
 AoGRecipeUtil = "3c8b1347-7800-4f25-9b74-f1909e430fcc"
 CategoricalArrays = "324d7699-5711-5eae-9e2f-1d82baa6b597"
 DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
+Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
 GeometryBasics = "5c1252a2-5f33-56bf-86c9-59e7332b4326"
 HypothesisTests = "09f84164-cd44-5f33-b23f-e6b0d136a0d5"
 HypothesisTestsExtra = "ddd859b9-8813-4e20-ab59-a7b08a106634"
 Makie = "ee78f7c6-11fb-53f2-987a-cfe4a2b5a57a"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 StatsAPI = "82ae8749-77ed-4fe6-ae5f-f523153014b0"
+StatsModels = "3eaba693-59b7-5ba5-a881-562e759f1c8d"
+SwarmMakie = "0b1c068e-6a84-4e66-8136-5c95cafa83ed"
 Tables = "bd369af6-aec1-5ad0-b16a-f7cc5008161c"
 
 [weakdeps]
-SwarmMakie = "0b1c068e-6a84-4e66-8136-5c95cafa83ed"
+GLM = "38e38edf-8417-5370-95a0-9cbb8c7f171a"
+MixedModels = "ff71e718-51f3-5ec2-a782-8ffcbfa3c316"
 
 [sources]
-AoGRecipeUtil = {url = "https://github.com/songtaogui/AoGRecipeUtil.jl", rev = "main"}
-HypothesisTestsExtra = {url = "https://github.com/songtaogui/HypothesisTestsExtra.jl", rev = "master"}
+AoGRecipeUtil = {url = "https://github.com/songtaogui/AoGRecipeUtil.jl", rev = "996c287175b9432a33b2a774a3750069c5d84469"}
+HypothesisTestsExtra = {url = "https://github.com/songtaogui/HypothesisTestsExtra.jl", rev = "b478cb96be589767479a120222cca03378aa7e01"}
 
 [extensions]
-AsteroGSwarmMakieExt = "SwarmMakie"
+AsteroGGLMExt = "GLM"
+AsteroGMixedModelsExt = "MixedModels"
 
 [compat]
 AlgebraOfGraphics = "0.12.1"
 AoGRecipeUtil = "0.1"
 CategoricalArrays = "1.0.2"
 DataFrames = "1.8.3"
+Distributions = "0.25"
+GLM = "1.9"
 GeometryBasics = "0.5.10"
 HypothesisTests = "0.11.6"
 HypothesisTestsExtra = "0.4"
 Makie = "0.24.8"
+LinearAlgebra = "1"
+MixedModels = "5"
 Statistics = "1.11.1"
 StatsAPI = "1.8.0"
+StatsModels = "0.7"
 SwarmMakie = "0.2.1"
 Tables = "1.12.1"
 julia = "1.12"

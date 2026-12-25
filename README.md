@@ -6,7 +6,7 @@
 
 **Explicit statistics. Composable graphics.**
 
-[![Julia 1.12+][julia-badge]](Project.toml) [![Version 0.1.0][version-badge]](Project.toml) [![Documentation][docs-badge]](docs/src/index.md) [![Makie][makie-badge]](docs/src/man/gallery.md) [![AlgebraOfGraphics][aog-badge]](docs/src/man/aog.md)
+[![Julia 1.12+][julia-badge]](Project.toml) [![Version 0.1.0][version-badge]](Project.toml) [![Documentation][docs-badge]](docs/src/index.md) [![Makie][makie-badge]](docs/src/graphics/overview.md) [![AlgebraOfGraphics][aog-badge]](docs/src/analysis/sigmark.md)
 
 [![CI][ci-badge]](https://github.com/songtaogui/AsteroG.jl/actions/workflows/CI.yml) [![Coverage][coverage-badge]](https://codecov.io/gh/songtaogui/AsteroG.jl)
 
@@ -38,6 +38,12 @@ AoG mappings for colors, legends, and facets.
 
 - **Sample comparisons:** boxplots, violins, beeswarms, rainclouds, mean bars, and
   error bars with brackets or compact letter displays (CLDs).
+- **Distribution views:** ECDFs, QQ plots and ridgelines, with explicit separation
+  between descriptive geometry and hypothesis testing.
+- **Professional reporting:** retained observation/pair/count totals, distinct raw
+  and adjusted p-values, and labelled effects and uncertainty intervals.
+- **Models and association:** GLM probability curves, conditional effects,
+  model-specific diagnostics, correlation scatter plots and interchangeable marginals.
 - **Count graphics:** heatmaps, stacked proportions, bubbles, and bipartite flows
   with cell-wise tests or component-wise proportion comparisons.
 - **Independent visual channels:** map bubble size, color, shape, and text to
@@ -127,16 +133,16 @@ reimplementing inference.
 
 Follow the worked examples:
 
-1. [Mean ± SD: write a statistical body and connect it to AoG](docs/src/dev/sample_recipe.md).
-2. [Cell dots to SBubble: separate inference from visual channels](docs/src/dev/statistical_recipe.md).
-3. [Rank shift: prepare identities and assemble a three-axis template](docs/src/dev/composite_recipe.md).
+1. [Mean ± SD: write a statistical body and connect it to AoG](docs/src/extending/sample-recipe.md).
+2. [Cell dots to SBubble: separate inference from visual channels](docs/src/extending/bubble-recipe.md).
+3. [Rank shift: prepare identities and assemble a three-axis template](docs/src/extending/rank-shift-template.md).
 
 ## Learn more
 
-- [Themes and appearance](docs/src/man/themes.md): session-wide defaults, overrides,
+- [Themes and appearance](docs/src/graphics/appearance.md): session-wide defaults, overrides,
   and restoring Makie's own theme.
 - [User guide](docs/src/index.md): motivation, features, and a guided reading path.
-- [Sample graphics](docs/src/man/samples.md): bodies, marks, colors, and reusable results.
-- [AoG workflows](docs/src/man/aog.md): mappings, facets, and comparison families.
-- [Statistical semantics](docs/src/man/statistics.md): assumptions and interpretation.
-- [API reference](docs/src/lib/public.md): function signatures and contracts.
+- [Sample graphics](docs/src/graphics/overview.md): bodies, marks, colors, and reusable results.
+- [AoG workflows](docs/src/analysis/sigmark.md): mappings, facets, and comparison families.
+- [Statistical semantics](docs/src/analysis/controls.md): assumptions and interpretation.
+- [API reference](docs/src/reference/api.md): function signatures and contracts.

@@ -6,6 +6,24 @@ Return independently composable native AoG layers, with subvisual names
 `:points` and `:labels`. Counts are already aggregated; no test is implicit.
 Marker size maps raw counts into AoG's area-interpolated size scale. Configure that scale explicitly
 when a particular area normalization is required.
+
+# Arguments
+- `table::CellTable`: Aggregated counts and their row/column domains.
+
+# Keyword Arguments
+- `points::NamedTuple=(;)`: Native `Makie.scatter` styling for count-sized points.
+- `labels::NamedTuple=(;)`: Native `Makie.text` styling for count labels;
+  labels are center-aligned unless overridden.
+
+# Returns
+A named tuple with independently composable AoG `points` and `labels` layers.
+
+# Example
+```julia
+table = cell_table([:A, :B], [:x, :y], [3, 5])
+layers = contingency_layers(table; points=(color=:steelblue,))
+draw(layers.points + layers.labels)
+```
 """
 function contingency_layers(table::CellTable; points=(;), labels=(;))
     columns = cell_columns(table)
@@ -30,6 +48,27 @@ labels or `statbubble` for statistically derived visual channels.
 `points` and `labels` are named tuples of native Scatter/Text styling. Set
 `text=false` to omit labels. Named subvisuals are `:points` and `:labels`. Call
 AoG `draw` to render and configure its MarkerSize scale for the intended area range.
+
+# Arguments
+- `table::CellTable`: Preaggregated counts and ordered category domains.
+- `rows`, `columns`, `counts`: Alternatively, aligned vectors of category keys
+  and nonnegative integer counts; repeated cells are aggregated.
+
+# Keyword Arguments
+- `text::Bool=true`: Include count labels.
+- `points::NamedTuple=(;)`: Native `Makie.scatter` appearance options.
+- `labels::NamedTuple=(;)`: Native `Makie.text` options, centered by default.
+- `row_order=nothing`, `column_order=nothing`: Optional category ordering for
+  the vector overload; otherwise preserve first appearance.
+
+# Returns
+An AoG composition ready for `draw`, with `:points` and optional `:labels`
+subvisuals. No statistical analysis is performed.
+
+# Example
+```julia
+draw(contingency([:A, :B], [:x, :y], [3, 5]; points=(color=:steelblue,)))
+```
 """
 function contingency(table::CellTable; text=true, kwargs...)
     return _contingency(table; text, kwargs...)
@@ -78,6 +117,23 @@ end
 Mapping/visual composition without embedded data. Multiply by `data(table)` and
 optional facet mappings. Both halves share AoG's color scale unless mapped to
 distinct named scales. Use `subvisual(:upper, ...)` or `subvisual(:lower, ...)`.
+
+# Keyword Arguments
+- `horizontal=:column`, `vertical=:row`: AoG selectors for cell coordinates.
+- `upper=:upper`, `lower=:lower`: Selectors for the upper and lower fill values.
+- `upper_style::NamedTuple=(;)`, `lower_style::NamedTuple=(;)`: Independent
+  `SplitTile` appearance options, including native `Makie.poly` styling.
+
+# Returns
+A data-free AoG composition. Each cell contains upper and lower triangular
+halves; no test or normalization is performed. This composition owns both color
+mappings, so an additional outer color mapping is rejected.
+
+# Example
+```julia
+table = (column=["A", "B"], row=["X", "X"], upper=[1., 2.], lower=[3., 4.])
+draw(data(table) * splitcells())
+```
 """
 function splitcells(; horizontal=:column, vertical=:row, upper=:upper, lower=:lower,
         upper_style=(;), lower_style=(;))

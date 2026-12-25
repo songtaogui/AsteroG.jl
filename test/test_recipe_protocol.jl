@@ -11,8 +11,8 @@ using .StatisticalRecipeExample
 @testset "Statistical recipe protocol" begin
     groups = repeat(["control", "low", "high"], inner=6)
     values = vcat([1., 2, 3, 2, 1, 3], [4., 5, 6, 5, 4, 6], [8., 9, 10, 9, 8, 10])
-    test = :tukey
-    context = sample_context(groups, values; test)
+    posthoc = :tukey
+    context = sample_context(groups, values; posthoc)
     result = context.stats
     anchors = sample_anchors(context)
 
@@ -49,7 +49,7 @@ using .StatisticalRecipeExample
         for constructor in (sboxplot, sviolin)
             figure, axis, plot = constructor(groups, values; result, marks=:cld)
             @test plot.stat_context[].stats === result
-            @test length(plot.plots) == 3
+            @test length(plot.plots) == 4
             original_positions = copy(plot.mark_anchors[])
             plot.orientation = :horizontal
             @test plot.mark_anchors[] == reverse.(original_positions)
@@ -68,7 +68,7 @@ using .StatisticalRecipeExample
                 @test filesize(filename) > 0
             end
         end
-        figure, axis, violin = sviolin(groups, values; test)
+        figure, axis, violin = sviolin(groups, values; posthoc)
         original_stats = violin.stat_context[].stats
         violin.bandwidth = 0.5
         @test violin.stat_context[].stats === original_stats
@@ -81,7 +81,7 @@ using .StatisticalRecipeExample
     @testset "External recipe without core registration" begin
         figure, axis, plot = smeansd(groups, values; result, marks=:cld)
         @test plot.stat_context[].stats === result
-        @test length(plot.plots) == 4
+        @test length(plot.plots) == 5
         initial_positions = copy(plot.mark_anchors[])
         plot.spread = 3.0
         @test plot.stat_context[].stats === result
@@ -104,7 +104,7 @@ using .StatisticalRecipeExample
         faceted = vcat(table, table[table.treatment .!= "high", :])
         faceted.panel = vcat(fill("complete", 18), fill("partial", 12))
         for recipe in (SBoxPlot, SViolin, SMeanSD), orientation in (:vertical, :horizontal)
-            grid = draw(data(faceted) * mapping(:treatment, :response, col=:panel) * visual(recipe; test, orientation))
+            grid = draw(data(faceted) * mapping(:treatment, :response, col=:panel) * visual(recipe; posthoc, orientation))
             @test length(grid.grid) == 2
             families = [only(filter(plot -> plot isa recipe, entry.axis.scene.plots)).stat_context[].stats for entry in grid.grid]
             @test sort(vec(length.(getproperty.(families, :groups)))) == [2, 3]

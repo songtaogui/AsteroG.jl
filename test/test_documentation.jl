@@ -8,7 +8,4 @@
             @test !occursin("No documentation found", text)
         end
     end
-    for name in (:nature, :clinical, :biostatistics)
-        @test Base.Docs.hasdoc(AsteroG.Presets, name)
-    end
 end
