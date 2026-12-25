@@ -6,18 +6,15 @@
 
 **Explicit statistics. Composable graphics.**
 
-[![Julia 1.12+][julia-badge]](Project.toml) [![Version 0.1.0][version-badge]](Project.toml) [![Documentation][docs-badge]](docs/src/index.md) [![Makie][makie-badge]](docs/src/graphics/overview.md) [![AlgebraOfGraphics][aog-badge]](docs/src/analysis/sigmark.md)
-
-[![CI][ci-badge]](https://github.com/songtaogui/AsteroG.jl/actions/workflows/CI.yml) [![Coverage][coverage-badge]](https://codecov.io/gh/songtaogui/AsteroG.jl)
+[![Julia 1.12+][julia-badge]](Project.toml) [![Version 0.1.0][version-badge]](Project.toml) [![Documentation][docs-badge]](https://songtaogui.github.io/AsteroG.jl/) [![CI][ci-badge]](https://github.com/songtaogui/AsteroG.jl/actions/workflows/CI.yml) [![Coverage][coverage-badge]](https://codecov.io/gh/songtaogui/AsteroG.jl)
 
 [ci-badge]: https://img.shields.io/github/actions/workflow/status/songtaogui/AsteroG.jl/CI.yml?branch=main&style=flat-square&label=CI
 [coverage-badge]: https://img.shields.io/codecov/c/github/songtaogui/AsteroG.jl/main?style=flat-square&logo=codecov
 
 [julia-badge]: https://img.shields.io/badge/Julia-1.12%2B-7B61A8?style=flat-square&logo=julia&logoColor=white
 [version-badge]: https://img.shields.io/badge/version-0.1.0-475569?style=flat-square
-[docs-badge]: https://img.shields.io/badge/docs-user_guide-087F8C?style=flat-square
-[makie-badge]: https://img.shields.io/badge/Makie-statistical_graphics-2563EB?style=flat-square
-[aog-badge]: https://img.shields.io/badge/AlgebraOfGraphics-composable-0F766E?style=flat-square
+[docs-badge]: https://img.shields.io/badge/docs-dev-087F8C?style=flat-square
+
 
 AsteroG is a Julia package for **statistical graphics built on Makie and
 AlgebraOfGraphics**. Compare distributions, annotate counts, and connect ranked

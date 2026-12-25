@@ -1,13 +1,15 @@
 import { defineConfig } from 'vitepress'
+import { withMermaid } from 'vitepress-plugin-mermaid'
 
 const baseTemp = { base: 'REPLACE_ME_DOCUMENTER_VITEPRESS' }
 
-export default defineConfig({
+export default withMermaid(defineConfig({
   base: 'REPLACE_ME_DOCUMENTER_VITEPRESS',
   title: 'REPLACE_ME_DOCUMENTER_VITEPRESS',
   description: 'REPLACE_ME_DOCUMENTER_VITEPRESS',
   outDir: 'REPLACE_ME_DOCUMENTER_VITEPRESS',
   cleanUrls: true,
+  mermaid: { securityLevel: 'strict', flowchart: { useMaxWidth: true } },
   head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${baseTemp.base}logo.svg` }]],
   themeConfig: {
     logo: 'REPLACE_ME_DOCUMENTER_VITEPRESS',
@@ -17,4 +19,4 @@ export default defineConfig({
     search: { provider: 'local' },
     footer: { message: 'Explicit statistics. Composable graphics.' }
   }
-})
+}))

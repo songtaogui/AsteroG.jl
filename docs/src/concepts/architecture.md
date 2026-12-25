@@ -6,23 +6,39 @@ The central distinction is between **declaring an analysis**, **executing it**,
 and **drawing its result**. Most users need only the public functions in the
 following diagram, not an understanding of the source tree.
 
-```text
-observations + mappings
-          │
-          ├── sigmark(test, comparisons, ...) ──┐
-          └── regmark(formula, model, ...) ────┤
-                                              ▼
-                                           analysis
-                                              │
-                          prepare → plan → execute → result
-                                                        │
-                         inspect / export ◀──────────────┤
-                                                        ▼
-                                     compatible visual(result=...)
-                                                        │
-                                                        ▼
-                                           body + annotations
+```mermaid
+flowchart TB
+    input["Observations + mappings"]
+
+    subgraph declare["1 · Declare the question"]
+        samples["sigmark(test, comparisons, …)"]
+        models["regmark(formula; model, …)"]
+    end
+
+    input --> samples
+    input --> models
+    samples --> analyze["analysis(spec)"]
+    models --> analyze
+
+    subgraph compute["2 · Execute the analysis"]
+        prepare["Prepare inputs"] --> plan["Resolve the statistical plan"]
+        plan --> execute["Execute inference"]
+        execute --> result["Inspectable result"]
+    end
+
+    analyze --> prepare
+    result --> inspect["Inspect / export"]
+    result --> visual["Compatible visual(result = …)"]
+
+    subgraph render["3 · Draw without repeating inference"]
+        visual --> graphic["Graphical body + statistical annotations"]
+    end
 ```
+
+The explicit-result route above makes reuse visible. Alternatively, attach a
+compatible `visual(...)` directly to the declaration and call `draw`: AsteroG
+executes the analysis as part of drawing. In either route, the same statistical
+pipeline separates the question from its graphical presentation.
 
 ## Data roles are not paint choices
 
